@@ -270,7 +270,7 @@ Every cluster has one page, `/admin/clusters/<name>`, reached from the cluster l
 - SLURM: version and cluster name as reported by the agent.
 - Sync status: time of the last `sync-config`, number of nodes with SLURM hardware, number of nodes known only from job data, number of partitions and accounts. If the cluster was never synced, the page shows the command to run.
 - Data status: first and last job date, jobs submitted through the API, time of the last submission.
-- Credentials: the API key prefix and creation time, with rotate; and the one-time deploy key with the install command. API keys are stored as SHA-256 hashes, so the full key is shown exactly once: when the cluster is created, when the key is rotated, and to the agent when it exchanges a deploy key (which issues a fresh key). A lost key is replaced by rotating it. Deploy keys are stored the same way: the dashboard keeps only the SHA-256 hash and shows the key once, when it is generated. Plaintext deploy keys left by earlier versions are replaced by their hash when the dashboard starts.
+- Credentials: the API key prefix and creation time, with rotate; and the one-time deploy key with the install command. API keys are stored as SHA-256 hashes, so the full key is shown exactly once: when the cluster is created, when the key is rotated, and to the agent when it exchanges a deploy key (which issues a fresh key). A lost key is replaced by rotating it. Deploy keys are stored the same way: the dashboard keeps only the SHA-256 hash and shows the key once, when it is generated. Plaintext API keys and deploy keys left by earlier versions are replaced by their hashes when the dashboard starts.
 
 **Nodes**
 

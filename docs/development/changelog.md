@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Plaintext API keys left by earlier versions are hashed when the dashboard starts, including those of inactive clusters and of agents that have not submitted since hashing was introduced; before, they were hashed only on their next use
+
 ## [0.7.7] - 2026-12-02
 
 ### Security

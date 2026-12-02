@@ -20,7 +20,7 @@ async def lifespan(_app: FastAPI):
     """Application lifespan manager - handles startup and shutdown events."""
     # Startup: Preload shared datastore
     logger.info("Starting application...")
-    # Opening the cluster database replaces plaintext deploy keys left by earlier versions with hashes
+    # Opening the cluster database replaces plaintext API and deploy keys left by earlier versions with hashes
     get_cluster_db()
     logger.info("Preloading shared datastore (this may take a moment)...")
     try:
