@@ -158,9 +158,11 @@ The dashboard expects these SAML attributes:
 | `uid` or `username` | User identifier | ✅ Yes |
 | `email` | User email address | ⚠️ Recommended |
 | `displayName` | Full name | ⚠️ Recommended |
-| `netid` | Institution ID (for admin checks) | For admin features |
+| `eduPersonPrincipalName` | Scoped principal name (`user@institution`) | For admin features |
 
 Configure your IdP to release these attributes to the Service Provider.
+
+A user is an admin when the released `mail` (or `email`, `emailAddress`) or `eduPersonPrincipalName` is on the admin lists. `uid` and the NameID are never compared: they are unique only within one institution, so in a federation the same `uid` can belong to someone else. List admins under their mail address or their `eduPersonPrincipalName`.
 
 ## Admin User Configuration
 

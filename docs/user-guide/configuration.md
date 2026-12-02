@@ -368,7 +368,7 @@ The sync never generates descriptions or display names. The configuration is rel
 
 ### SAML users not getting admin access
 - Check `ADMIN_EMAILS` and `SUPERADMIN_EMAILS` in `.env`
-- Email must match exactly (case-sensitive)
+- The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The username (`uid`) is not used
 - Restart backend after changes: `sudo systemctl restart slurm-usage-backend`
 
 ### Password login not working

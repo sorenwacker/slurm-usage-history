@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Cookie, HTTPException, Request, status
@@ -68,6 +69,39 @@ def init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
 
     saml_settings = load_saml_settings()
     return OneLogin_Saml2_Auth(request_data, saml_settings)
+
+
+# Mail attributes, in the order they are tried
+MAIL_ATTRIBUTES = ("email", "mail", "emailAddress", "urn:oid:0.9.2342.19200300.100.1.3")
+# eduPersonPrincipalName: user@scope, where a federation checks the scope against the asserting institution
+PRINCIPAL_NAME_ATTRIBUTES = ("eduPersonPrincipalName", "urn:oid:1.3.6.1.4.1.5923.1.1.1.6")
+
+
+def _first_values(attributes: dict, names: tuple[str, ...]) -> list[str]:
+    values = []
+    for name in names:
+        found = attributes.get(name)
+        if isinstance(found, list) and found and isinstance(found[0], str):
+            values.append(found[0])
+    return values
+
+
+def saml_email(user: dict) -> str | None:
+    """The user's mail address from the SAML attributes, if the IdP released one."""
+    mails = _first_values(user.get("attributes") or {}, MAIL_ATTRIBUTES)
+    return mails[0] if mails else None
+
+
+def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool]) -> str | None:
+    """The identifier under which a SAML user is on the admin lists, or None.
+
+    Only the released mail address and the scoped eduPersonPrincipalName are
+    compared. The unscoped ``uid``/NameID is never turned into an address,
+    because the same uid exists at other institutions of a federation.
+    """
+    attributes = user.get("attributes") or {}
+    candidates = _first_values(attributes, MAIL_ATTRIBUTES) + _first_values(attributes, PRINCIPAL_NAME_ATTRIBUTES)
+    return next((candidate for candidate in candidates if is_admin_email(candidate)), None)
 
 
 def is_saml_enabled() -> bool:
