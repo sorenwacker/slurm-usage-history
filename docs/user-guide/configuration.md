@@ -292,6 +292,8 @@ There is no automatic label generation: the page never invents descriptions, dis
 
 Per-entry edits use `PATCH /api/admin/clusters/by-name/<name>/nodes/<node>`, `/partitions/<partition>`, `/accounts/<account>`, and `/identity`; each accepts only the label fields listed above and returns the updated entry. `GET /api/admin/clusters/by-name/<name>/status` returns the sync and data status.
 
+The demo cluster (Create demo cluster on the Clusters page) is replaced each time it is generated. The API has no endpoint that deletes a cluster's data directory; delete a cluster's data on the server's file system.
+
 ### Cluster Without Configuration
 
 When a cluster record exists without a `clusters.yaml` entry (for example after a failed creation), the cluster page reports it and offers to create a default entry; it never shows another cluster's configuration in its place.
