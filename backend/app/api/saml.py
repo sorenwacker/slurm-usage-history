@@ -4,10 +4,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from ..core.saml_auth import (
+    LOGIN_STATE_COOKIE,
+    LOGIN_STATE_MINUTES,
+    create_login_state,
     create_session_token,
     get_current_user_saml,
     init_saml_auth,
     is_saml_enabled,
+    read_login_state,
     saml_admin_identity,
     saml_email,
 )
@@ -39,7 +43,18 @@ async def saml_login(request: Request, redirect_to: str | None = None):
     relay_state = redirect_to or "/"
 
     sso_url = auth.login(return_to=relay_state)
-    return RedirectResponse(url=sso_url, status_code=status.HTTP_302_FOUND)
+    response = RedirectResponse(url=sso_url, status_code=status.HTTP_302_FOUND)
+    # The IdP posts back cross-site, so the cookie needs SameSite=None, which browsers only accept with Secure
+    response.set_cookie(
+        key=LOGIN_STATE_COOKIE,
+        value=create_login_state(auth.get_last_request_id()),
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=LOGIN_STATE_MINUTES * 60,
+    )
+    return response
 
 
 @router.post("/acs")
@@ -56,6 +71,14 @@ async def saml_acs(request: Request):
         raise HTTPException(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail="SAML authentication is not enabled",
+        )
+
+    # Only a response to a login this browser started is accepted: no unsolicited or replayed responses
+    request_id = read_login_state(request.cookies.get(LOGIN_STATE_COOKIE))
+    if request_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No SAML login in progress; start at /saml/login",
         )
 
     # Get POST data
@@ -88,7 +111,7 @@ async def saml_acs(request: Request):
     saml_settings = load_saml_settings()
     auth = OneLogin_Saml2_Auth(request_data, saml_settings)
 
-    auth.process_response()
+    auth.process_response(request_id=request_id)
     errors = auth.get_errors()
 
     if errors:
@@ -102,6 +125,12 @@ async def saml_acs(request: Request):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="SAML authentication failed",
+        )
+
+    if auth.get_last_response_in_response_to() != request_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="SAML response does not answer the login started by this browser",
         )
 
     # Get user attributes
@@ -174,6 +203,7 @@ async def saml_acs(request: Request):
         max_age=86400,  # 24 hours
         samesite="lax",
     )
+    response.delete_cookie(key=LOGIN_STATE_COOKIE, path="/", secure=True, httponly=True, samesite="none")
 
     return response
 
