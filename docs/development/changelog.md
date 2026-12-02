@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-02
+
+### Security
+- Removed `DELETE /api/admin/config/{name}/cleanup`, which deleted any directory named in the URL under the data path, including the data root (`.`) and its parent (`..`), for any admin. No page used it; the demo cluster is still replaced when it is regenerated
+
 ## [0.7.3] - 2026-10-28
 
 ### Changed
