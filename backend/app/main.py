@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import admin, agent, charts, cluster_admin, config_admin, dashboard, data, reports, saml
 from .core.config import get_settings
+from .db.clusters import get_cluster_db
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -19,6 +20,8 @@ async def lifespan(_app: FastAPI):
     """Application lifespan manager - handles startup and shutdown events."""
     # Startup: Preload shared datastore
     logger.info("Starting application...")
+    # Opening the cluster database replaces plaintext deploy keys left by earlier versions with hashes
+    get_cluster_db()
     logger.info("Preloading shared datastore (this may take a moment)...")
     try:
         from .datastore_singleton import get_datastore
