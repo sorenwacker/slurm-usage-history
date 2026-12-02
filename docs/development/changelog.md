@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- SAML responses are accepted only for a login started at `/saml/login` in the same browser: the AuthnRequest ID travels in a signed cookie and must equal the response's `InResponseTo`. Captured or IdP-initiated responses are rejected. Logins that start at the IdP portal instead of the dashboard no longer work
+- With `ENVIRONMENT=production`, SAML refuses settings with `strict` false, `debug` true, or no signature requirement. Check `saml/settings.json` on each deployment before upgrading; a non-strict file stops all SAML logins
 - SAML admin rights are granted only for the released mail address or the scoped `eduPersonPrincipalName`. Previously a user whose mail was not on the admin lists was also checked as `<uid>@tudelft.nl`, so in a federation a user of another institution with the same `uid` as an admin's netid became admin. Admins listed by netid address must have that address released as mail or `eduPersonPrincipalName`
 - `/saml/me` no longer prints the admin lists and the user's attributes to standard output
 - `docker-compose.yml` no longer sets a fixed password admin; `ADMIN_USERS` is taken from the environment. The configuration guide no longer shows a complete password hash. Any deployment that copied either value has an admin whose hash is public and should replace it

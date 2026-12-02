@@ -22,6 +22,7 @@ def load_saml_settings() -> dict:
     Raises:
         FileNotFoundError: If settings file doesn't exist
         JSONDecodeError: If settings file is invalid
+        ValueError: If production runs with settings that skip response validation
     """
     saml_settings_path = os.getenv("SAML_SETTINGS_PATH", "saml/settings.json")
 
@@ -31,6 +32,9 @@ def load_saml_settings() -> dict:
 
     with open(saml_settings_path) as f:
         saml_settings = json.load(f)
+
+    if get_settings().is_production():
+        check_production_saml_settings(saml_settings)
 
     # Load certificates from files
     cert_path = Path(saml_settings_path).parent / "certs"
@@ -46,6 +50,65 @@ def load_saml_settings() -> dict:
             saml_settings["sp"]["privateKey"] = f.read()
 
     return saml_settings
+
+
+def check_production_saml_settings(saml_settings: dict) -> None:
+    """Raise unless the settings make python3-saml validate audience, destination, time and signatures.
+
+    With ``strict`` false the library skips audience, destination, issuer and
+    timestamp checks, so an assertion issued to another service provider, or an
+    expired one, would be accepted.
+
+    Raises:
+        ValueError: Naming every setting that is not production-safe
+    """
+    security = saml_settings.get("security") or {}
+    problems = []
+    if saml_settings.get("strict") is not True:
+        problems.append("strict must be true")
+    if saml_settings.get("debug"):
+        problems.append("debug must be false")
+    if not (security.get("wantAssertionsSigned") or security.get("wantMessagesSigned")):
+        problems.append("security.wantAssertionsSigned or security.wantMessagesSigned must be true")
+    if problems:
+        msg = "SAML settings are not safe for production: " + "; ".join(problems)
+        raise ValueError(msg)
+
+
+# Cookie that binds a SAML response to the login this browser started
+LOGIN_STATE_COOKIE = "saml_request"
+LOGIN_STATE_MINUTES = 10
+
+
+def create_login_state(request_id: str) -> str:
+    """Signed, short-lived token carrying the AuthnRequest ID of a login in progress."""
+    from datetime import datetime, timedelta
+
+    import jwt
+
+    expires = datetime.utcnow() + timedelta(minutes=LOGIN_STATE_MINUTES)
+    return jwt.encode({"rid": request_id, "exp": expires}, _session_secret(), algorithm="HS256")
+
+
+def read_login_state(token: str | None) -> str | None:
+    """The AuthnRequest ID from a login-state token, or None if absent, expired or not signed by this server."""
+    import jwt
+
+    if not token:
+        return None
+    try:
+        request_id = jwt.decode(token, _session_secret(), algorithms=["HS256"]).get("rid")
+    except jwt.InvalidTokenError:
+        return None
+    return request_id if isinstance(request_id, str) else None
+
+
+def _session_secret() -> str:
+    secret_key = os.getenv("SECRET_KEY")
+    if not secret_key:
+        msg = "Secret key not configured"
+        raise ValueError(msg)
+    return secret_key
 
 
 def init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
