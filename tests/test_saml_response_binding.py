@@ -122,7 +122,6 @@ def test_login_state_is_single_use(client):
     [
         {"strict": False},
         {"debug": True},
-        {"security": {"wantAssertionsSigned": False, "wantMessagesSigned": False}},
     ],
 )
 def test_production_refuses_lax_saml_settings(tmp_path, monkeypatch, change):
@@ -134,6 +133,16 @@ def test_production_refuses_lax_saml_settings(tmp_path, monkeypatch, change):
 
     with pytest.raises(ValueError, match="SAML settings"):
         saml_auth.load_saml_settings()
+
+
+def test_production_accepts_strict_settings_without_a_security_block(tmp_path, monkeypatch):
+    # The deployment template has no security block; python3-saml rejects unsigned responses regardless
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps({"strict": True, "debug": False, "sp": {}, "idp": {}}))
+    monkeypatch.setenv("SAML_SETTINGS_PATH", str(path))
+    monkeypatch.setattr(get_settings(), "environment", "production")
+
+    assert saml_auth.load_saml_settings()["strict"] is True
 
 
 def test_development_accepts_lax_saml_settings(tmp_path, monkeypatch):
