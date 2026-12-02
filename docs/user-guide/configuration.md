@@ -20,7 +20,7 @@ Located at: `/opt/slurm-usage-history/.env` (on server) or `backend/.env` (devel
 #### Admin Access (Password-based)
 ```bash
 # Fallback admin account (username:bcrypt_hash format)
-ADMIN_USERS=admin:$2b$12$tCIgrmuyRCjOPJdAyds0kehbikagSkZqTKkavZTl9teDfT9aNps2.
+ADMIN_USERS=admin:REPLACE_WITH_HASH_FROM_create_admin.py
 
 # Secret key for admin JWT tokens (generate with: python -c "import secrets; print(secrets.token_urlsafe(64))")
 ADMIN_SECRET_KEY=your-random-secret-key-here
