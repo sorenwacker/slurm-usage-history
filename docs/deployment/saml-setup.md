@@ -14,7 +14,7 @@ The dashboard supports SAML 2.0 single sign-on (SSO) authentication, allowing in
     - **HTTPS is mandatory** - HTTP connections will be rejected
     - **Secure cookies** - Session cookies use `SameSite=Lax` and `Secure` flags
     - **Environment variable required** - `ENVIRONMENT=production` must be set
-    - **Strict response validation** - with `ENVIRONMENT=production` the SAML endpoints refuse to work unless `settings.json` has `"strict": true`, `"debug": false`, and `wantAssertionsSigned` or `wantMessagesSigned` set to true. Without `strict`, python3-saml does not check audience, destination, issuer or expiry, so an assertion issued to another service, or an expired one, would be accepted
+    - **Strict response validation** - with `ENVIRONMENT=production` the SAML endpoints refuse to work unless `settings.json` has `"strict": true` and `"debug": false`. Without `strict`, python3-saml does not check audience, destination, issuer or expiry, so an assertion issued to another service, or an expired one, would be accepted
     - **SP-initiated login only** - a SAML response is accepted only as the answer to a login started at `/saml/login` in the same browser. `/saml/login` sets a signed `saml_request` cookie (10 minutes, `SameSite=None; Secure`) holding the AuthnRequest ID; the ACS requires the response's `InResponseTo` to match it. Unsolicited (IdP-initiated) responses and replayed responses are rejected
 
 ## Environment Configuration

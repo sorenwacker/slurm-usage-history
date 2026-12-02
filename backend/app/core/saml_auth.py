@@ -53,23 +53,21 @@ def load_saml_settings() -> dict:
 
 
 def check_production_saml_settings(saml_settings: dict) -> None:
-    """Raise unless the settings make python3-saml validate audience, destination, time and signatures.
+    """Raise unless the settings make python3-saml validate audience, destination, issuer and time.
 
     With ``strict`` false the library skips audience, destination, issuer and
     timestamp checks, so an assertion issued to another service provider, or an
-    expired one, would be accepted.
+    expired one, would be accepted. Signatures need no setting: the library
+    rejects a response in which neither the Response nor the Assertion is signed.
 
     Raises:
         ValueError: Naming every setting that is not production-safe
     """
-    security = saml_settings.get("security") or {}
     problems = []
     if saml_settings.get("strict") is not True:
         problems.append("strict must be true")
     if saml_settings.get("debug"):
         problems.append("debug must be false")
-    if not (security.get("wantAssertionsSigned") or security.get("wantMessagesSigned")):
-        problems.append("security.wantAssertionsSigned or security.wantMessagesSigned must be true")
     if problems:
         msg = "SAML settings are not safe for production: " + "; ".join(problems)
         raise ValueError(msg)
