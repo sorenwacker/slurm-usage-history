@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-02
+
 ### Security
+- react-router 7.18.7 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj, high) in the frontend
+- cross-spawn 7.1.2 (GHSA-ghv9-86vm-4v8m, critical) in the frontend build tooling; not part of the served bundle
 - The declared pyarrow range now starts at 14.0.1, excluding versions affected by CVE-2023-47248 (deserialisation of untrusted extension types). The lockfile already used 14.0.2; the floor protects installs without the lock. The unused `backend/requirements.txt` (`pyarrow>=13.0.0`) is removed. A test fails when any declared range admits a vulnerable pyarrow
 - SAML responses are accepted only for a login started at `/saml/login` in the same browser: the AuthnRequest ID travels in a signed cookie and must equal the response's `InResponseTo`. Captured or IdP-initiated responses are rejected. Logins that start at the IdP portal instead of the dashboard no longer work
 - With `ENVIRONMENT=production`, SAML refuses settings with `strict` false or `debug` true. Check `saml/settings.json` on each deployment before upgrading; a non-strict file stops all SAML logins
