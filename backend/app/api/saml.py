@@ -8,6 +8,8 @@ from ..core.saml_auth import (
     get_current_user_saml,
     init_saml_auth,
     is_saml_enabled,
+    saml_admin_identity,
+    saml_email,
 )
 
 router = APIRouter()
@@ -336,47 +338,14 @@ async def get_current_user_info(
 
     settings = get_settings()
 
-    # Extract email from SAML attributes
-    email = None
-    if current_user.get("attributes"):
-        # Try common SAML email attribute names
-        email_attrs = (
-            current_user["attributes"].get("email")
-            or current_user["attributes"].get("mail")
-            or current_user["attributes"].get("emailAddress")
-        )
-        if email_attrs and isinstance(email_attrs, list) and len(email_attrs) > 0:
-            email = email_attrs[0]
+    admin_identity = saml_admin_identity(current_user, settings.is_admin_email)
 
-    # Check if user is admin
-    is_admin = False
+    # In dev mode (SAML disabled), the dev_admin parameter decides; it only affects the UI
+    is_admin = dev_admin if not is_saml_enabled() and dev_admin is not None else admin_identity is not None
 
-    # In dev mode (SAML disabled), allow dev_admin parameter to override
-    if not is_saml_enabled() and dev_admin is not None:
-        is_admin = dev_admin
-        print(f"[DEBUG] Dev mode: is_admin overridden to {is_admin}")
-    elif email:
-        is_admin = settings.is_admin_email(email)
-        # Debug logging
-        print(f"[DEBUG] Email: {email}, is_admin: {is_admin}, admin_emails: {settings.get_admin_email_roles()}")
-    else:
-        # If not found by email, check if username (netid) matches any admin email prefix
-        # E.g., username "jdoe" matches "jdoe@tudelft.nl"
-        if current_user.get("username"):
-            username = current_user.get("username")
-            # Check if username@tudelft.nl is in admin emails
-            full_email = f"{username}@tudelft.nl"
-            is_admin = settings.is_admin_email(full_email)
-            print(f"[DEBUG] Checking username: {username}, full_email: {full_email}, is_admin: {is_admin}")
-            # If we found a match, use the constructed email
-            if is_admin and not email:
-                email = full_email
-
-    result = {
+    return {
         "username": current_user.get("username"),
-        "email": email,
+        "email": admin_identity or saml_email(current_user),
         "is_admin": is_admin,
         "attributes": current_user.get("attributes", {}),
     }
-    print(f"[DEBUG] /saml/me returning: {result}")
-    return result

@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Security
+- SAML admin rights are granted only for the released mail address or the scoped `eduPersonPrincipalName`. Previously a user whose mail was not on the admin lists was also checked as `<uid>@tudelft.nl`, so in a federation a user of another institution with the same `uid` as an admin's netid became admin. Admins listed by netid address must have that address released as mail or `eduPersonPrincipalName`
+- `/saml/me` no longer prints the admin lists and the user's attributes to standard output
 - `docker-compose.yml` no longer sets a fixed password admin; `ADMIN_USERS` is taken from the environment. The configuration guide no longer shows a complete password hash. Any deployment that copied either value has an admin whose hash is public and should replace it
 - A test fails when any tracked file contains a complete bcrypt hash or `docker-compose.yml` sets a credential variable to a literal value
 
