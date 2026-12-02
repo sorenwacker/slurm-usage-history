@@ -81,19 +81,19 @@ With uv:
 
 ```bash
 uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
-slurm-dashboard setup \
-  --api-url https://dashboard.daic.tudelft.nl \
-  --deploy-key deploy_xxxxxxxxxxxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
+slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
 
 With pip (inside an activated venv):
 
 ```bash
 pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-dashboard[agent]' && \
-slurm-dashboard setup \
-  --api-url https://dashboard.daic.tudelft.nl \
-  --deploy-key deploy_xxxxxxxxxxxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
+slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
+
+Without `SLURM_DASHBOARD_DEPLOY_KEY`, `setup` asks for the deploy key at a hidden prompt.
 
 This will:
 - Exchange the one-time deploy key for a permanent API key
@@ -110,14 +110,15 @@ The deploy key:
 If you prefer manual setup or already have an API key:
 
 ```bash
-# Create config with your credentials
+# Asks for the API key at a hidden prompt
 slurm-dashboard create-config \
   --api-url https://dashboard.daic.tudelft.nl \
-  --api-key YOUR_API_KEY_HERE \
   --cluster-name DAIC \
   --local-data-path /data/slurm-usage/DAIC \
   -o config.json
 ```
+
+For unattended use, set `SLURM_DASHBOARD_API_KEY` instead of answering the prompt. A prompt keeps the long-lived API key out of shell history; an exported variable does not.
 
 This creates a `config.json` file with mode `0600` (readable only by you) containing:
 ```json
@@ -130,6 +131,14 @@ This creates a `config.json` file with mode `0600` (readable only by you) contai
   "collection_window_days": 14
 }
 ```
+
+### Credentials on shared login nodes
+
+Keys are never passed as command-line arguments: on a shared login node any user can read another user's arguments from the process list. `setup` and `create-config` read the key from `SLURM_DASHBOARD_DEPLOY_KEY` or `SLURM_DASHBOARD_API_KEY`, or from a hidden prompt when the variable is unset. A process's environment is readable only by its own user and root. The removed `--deploy-key` and `--api-key` options fail with a message naming the variable.
+
+`config.json` is created with mode `0600` from the start, so the API key is never in a file other users can read, not even briefly.
+
+The agent sends its key only over HTTPS. `setup`, `create-config`, `run` and `sync-config` refuse an `http://` dashboard URL unless its host is `localhost`, `127.0.0.1` or `::1`, which keeps a local test dashboard usable.
 
 ### 3. Test with Dry Run
 

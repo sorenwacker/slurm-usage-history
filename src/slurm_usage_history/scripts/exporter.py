@@ -18,6 +18,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from slurm_usage_history.memory import parse_memory_to_mb, parse_reqmem_to_mb
+from slurm_usage_history.scripts.agent_credentials import require_secure_url
 
 
 def parse_duration_hours(value) -> float | None:
@@ -356,6 +357,7 @@ class DashboardClient:
     """Client for submitting data to the dashboard API"""
 
     def __init__(self, api_url: str, api_key: str, timeout: int = 30):
+        require_secure_url(api_url)
         self.api_url = api_url.rstrip("/")
         self.api_key = api_key
         self.timeout = timeout
