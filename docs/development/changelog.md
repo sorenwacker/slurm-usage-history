@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- `docker-compose.yml` no longer sets a fixed password admin; `ADMIN_USERS` is taken from the environment. The configuration guide no longer shows a complete password hash. Any deployment that copied either value has an admin whose hash is public and should replace it
+- A test fails when any tracked file contains a complete bcrypt hash or `docker-compose.yml` sets a credential variable to a literal value
+
 ## [0.7.5] - 2026-12-02
 
 ### Security
