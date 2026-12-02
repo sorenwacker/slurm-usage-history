@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-02
+
+### Security
+- dnspython 2.9.2 (GHSA-vvf4-9x63-8xvv, high) and opentelemetry-api 1.45.2 (GHSA-mf5v-w3w3-f6cg, medium) in the backend
+- follow-redirects 1.16.2 (GHSA-mrwp-f3q8-3g9p, high) in the frontend
+- minimatch 11.0.8 with typescript-eslint (GHSA-cf2h-pxjq-68xw) in the frontend lint tooling; not part of the served bundle
+
 ## [0.7.4] - 2026-12-02
 
 ### Security
