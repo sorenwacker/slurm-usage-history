@@ -69,7 +69,7 @@ pip install slurm-dashboard[agent]
 **Usage:**
 ```bash
 # One-time setup with a deploy key from the admin panel
-slurm-dashboard setup --api-url https://your-dashboard.example.com --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 
 # Collect and upload job data (last 7 days by default)
 slurm-dashboard run --config config.json

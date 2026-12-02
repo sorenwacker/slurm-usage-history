@@ -13,7 +13,7 @@ source .venv/bin/activate
 pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
 
 # Collect data (on cluster; deploy key comes from the admin panel)
-slurm-dashboard setup --api-url http://localhost:8100 --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url http://localhost:8100
 slurm-dashboard run --config config.json
 
 # Start dashboard (on server) - frontend included
@@ -78,7 +78,7 @@ On your SLURM cluster head node:
 
 ```bash
 # One-time setup with a deploy key from the admin panel
-slurm-dashboard setup --api-url https://your-dashboard.example.com --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 
 # Collect and upload job data (last 7 days by default)
 slurm-dashboard run --config config.json

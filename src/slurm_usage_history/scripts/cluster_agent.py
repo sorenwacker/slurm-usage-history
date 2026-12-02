@@ -10,13 +10,43 @@ from pathlib import Path
 import requests
 import yaml
 
+from slurm_usage_history.scripts.agent_credentials import (
+    API_KEY_VARIABLE,
+    DEPLOY_KEY_VARIABLE,
+    read_secret,
+    require_secure_url,
+    write_private_json,
+)
 from slurm_usage_history.scripts.node_inventory import collect_cluster_inventory
+
+
+def _fail(message: str) -> None:
+    print(f"ERROR: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+class _RemovedKeyOption(argparse.Action):
+    """An option that used to take a key on the command line; using it is an error naming the variable."""
+
+    def __init__(self, option_strings, dest, variable, **kwargs):
+        self.variable = variable
+        super().__init__(option_strings, dest, nargs="?", help=argparse.SUPPRESS, **kwargs)
+
+    def __call__(self, parser, _namespace, _values, option_string=None):
+        parser.error(
+            f"{option_string} was removed: other users can read command-line arguments. "
+            f"Set {self.variable} or enter the key at the prompt."
+        )
 
 
 def setup_command(args):
     """Setup agent using deploy key."""
     api_url = args.api_url.rstrip("/")
-    deploy_key = args.deploy_key
+    try:
+        require_secure_url(api_url)
+        deploy_key = read_secret(DEPLOY_KEY_VARIABLE, "Deploy key: ")
+    except ValueError as e:
+        _fail(str(e))
 
     print(f"Exchanging deploy key with {api_url}...")
 
@@ -51,12 +81,7 @@ def setup_command(args):
         }
 
         config_path = Path(args.output)
-        config_path.parent.mkdir(parents=True, exist_ok=True)
-
-        with open(config_path, "w") as f:
-            json.dump(config, f, indent=2)
-
-        config_path.chmod(0o600)
+        write_private_json(config_path, config)
 
         print(f"\nConfiguration created at: {config_path}")
         print(f"Cluster: {cluster_name}")
@@ -74,9 +99,15 @@ def setup_command(args):
 
 def create_config_command(args):
     """Create configuration file."""
+    try:
+        require_secure_url(args.api_url)
+        api_key = read_secret(API_KEY_VARIABLE, "API key: ")
+    except ValueError as e:
+        _fail(str(e))
+
     config = {
         "api_url": args.api_url,
-        "api_key": args.api_key,
+        "api_key": api_key,
         "cluster_name": args.cluster_name or "",
         "local_data_path": args.local_data_path or "",
         "timeout": 120,
@@ -84,12 +115,7 @@ def create_config_command(args):
     }
 
     config_path = Path(args.output)
-    config_path.parent.mkdir(parents=True, exist_ok=True)
-
-    with open(config_path, "w") as f:
-        json.dump(config, f, indent=2)
-
-    config_path.chmod(0o600)
+    write_private_json(config_path, config)
     print(f"Configuration created at: {config_path}")
     print(f"API URL: {config['api_url']}")
     print(f"Cluster: {config['cluster_name'] or '(auto-detect)'}")
@@ -112,6 +138,11 @@ def sync_config(config_path, dry_run):
     """
     with open(config_path) as f:
         config = json.load(f)
+
+    try:
+        require_secure_url(config["api_url"])
+    except ValueError as e:
+        raise RuntimeError(str(e)) from e
 
     inventory = collect_cluster_inventory()
     document = yaml.dump(inventory, default_flow_style=False, sort_keys=False)
@@ -223,18 +254,14 @@ def build_parser():
     # setup command (recommended for first-time setup)
     setup_parser = subparsers.add_parser(
         "setup",
-        help="Setup agent using deploy key (recommended for first-time setup)",
+        help=f"Setup agent using deploy key from {DEPLOY_KEY_VARIABLE} or a prompt (recommended for first-time setup)",
     )
     setup_parser.add_argument(
         "--api-url",
         required=True,
         help="Dashboard API URL (e.g., https://dashboard.daic.tudelft.nl)",
     )
-    setup_parser.add_argument(
-        "--deploy-key",
-        required=True,
-        help="One-time deployment key from dashboard admin",
-    )
+    setup_parser.add_argument("--deploy-key", action=_RemovedKeyOption, variable=DEPLOY_KEY_VARIABLE)
     setup_parser.add_argument(
         "--local-data-path",
         help="Local path to save extracted data as backup (optional)",
@@ -250,18 +277,14 @@ def build_parser():
     # create-config command
     config_parser = subparsers.add_parser(
         "create-config",
-        help="Create agent configuration file",
+        help=f"Create agent configuration file; the API key comes from {API_KEY_VARIABLE} or a prompt",
     )
     config_parser.add_argument(
         "--api-url",
         required=True,
         help="Dashboard API URL (e.g., https://dashboard.example.com)",
     )
-    config_parser.add_argument(
-        "--api-key",
-        required=True,
-        help="API key for authentication",
-    )
+    config_parser.add_argument("--api-key", action=_RemovedKeyOption, variable=API_KEY_VARIABLE)
     config_parser.add_argument(
         "--cluster-name",
         help="Cluster name (auto-detected if not provided)",

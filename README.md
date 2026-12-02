@@ -40,7 +40,7 @@ pip install slurm-dashboard[all]
 
 ```bash
 # One-time setup with a deploy key from the admin panel
-slurm-dashboard setup --api-url https://your-dashboard.example.com --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 
 # Collect and upload job data (last 7 days by default)
 slurm-dashboard run --config config.json
@@ -84,11 +84,11 @@ For cluster administrators, the recommended setup process uses deploy keys:
 ```bash
 # with uv
 uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
-slurm-dashboard setup --api-url https://your-dashboard.example.com --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 
 # or with pip
 pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-dashboard[agent]' && \
-slurm-dashboard setup --api-url https://your-dashboard.example.com --deploy-key deploy_xxx
+SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 ```
 
 Deploy keys are single-use, expire after 7 days, and provide IP tracking for security.
