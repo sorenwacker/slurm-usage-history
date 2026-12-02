@@ -150,7 +150,7 @@ async def get_admin_token_from_saml(request: Request):
 
     Note: This endpoint uses cookie-based SAML authentication, not Bearer token.
     """
-    from ..core.saml_auth import get_current_user_saml
+    from ..core.saml_auth import get_current_user_saml, saml_admin_identity
 
     try:
         # Get user data from SAML session cookie using the existing dependency
@@ -165,32 +165,9 @@ async def get_admin_token_from_saml(request: Request):
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
-    # Extract email from SAML attributes (similar to /saml/me endpoint)
-    settings = get_settings()
-    email = None
-    if user_data.get("attributes"):
-        email_attrs = (
-            user_data["attributes"].get("email")
-            or user_data["attributes"].get("mail")
-            or user_data["attributes"].get("emailAddress")
-        )
-        if email_attrs and isinstance(email_attrs, list) and len(email_attrs) > 0:
-            email = email_attrs[0]
+    email = saml_admin_identity(user_data, get_settings().is_admin_email)
 
-    # Check if user is admin
-    is_admin = False
-    if email:
-        is_admin = settings.is_admin_email(email)
-
-    # If not found by email, check if username (netid) matches any admin email prefix
-    if not is_admin and user_data.get("username"):
-        username = user_data.get("username")
-        full_email = f"{username}@tudelft.nl"
-        is_admin = settings.is_admin_email(full_email)
-        if is_admin and not email:
-            email = full_email
-
-    if not is_admin:
+    if email is None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User does not have admin privileges",

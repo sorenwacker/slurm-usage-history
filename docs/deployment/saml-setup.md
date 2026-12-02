@@ -14,6 +14,8 @@ The dashboard supports SAML 2.0 single sign-on (SSO) authentication, allowing in
     - **HTTPS is mandatory** - HTTP connections will be rejected
     - **Secure cookies** - Session cookies use `SameSite=Lax` and `Secure` flags
     - **Environment variable required** - `ENVIRONMENT=production` must be set
+    - **Strict response validation** - with `ENVIRONMENT=production` the SAML endpoints refuse to work unless `settings.json` has `"strict": true`, `"debug": false`, and `wantAssertionsSigned` or `wantMessagesSigned` set to true. Without `strict`, python3-saml does not check audience, destination, issuer or expiry, so an assertion issued to another service, or an expired one, would be accepted
+    - **SP-initiated login only** - a SAML response is accepted only as the answer to a login started at `/saml/login` in the same browser. `/saml/login` sets a signed `saml_request` cookie (10 minutes, `SameSite=None; Secure`) holding the AuthnRequest ID; the ACS requires the response's `InResponseTo` to match it. Unsolicited (IdP-initiated) responses and replayed responses are rejected
 
 ## Environment Configuration
 
@@ -158,9 +160,11 @@ The dashboard expects these SAML attributes:
 | `uid` or `username` | User identifier | ✅ Yes |
 | `email` | User email address | ⚠️ Recommended |
 | `displayName` | Full name | ⚠️ Recommended |
-| `netid` | Institution ID (for admin checks) | For admin features |
+| `eduPersonPrincipalName` | Scoped principal name (`user@institution`) | For admin features |
 
 Configure your IdP to release these attributes to the Service Provider.
+
+A user is an admin when the released `mail` (or `email`, `emailAddress`) or `eduPersonPrincipalName` is on the admin lists. `uid` and the NameID are never compared: they are unique only within one institution, so in a federation the same `uid` can belong to someone else. List admins under their mail address or their `eduPersonPrincipalName`.
 
 ## Admin User Configuration
 

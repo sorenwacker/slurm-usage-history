@@ -20,7 +20,7 @@ Located at: `/opt/slurm-usage-history/.env` (on server) or `backend/.env` (devel
 #### Admin Access (Password-based)
 ```bash
 # Fallback admin account (username:bcrypt_hash format)
-ADMIN_USERS=admin:$2b$12$tCIgrmuyRCjOPJdAyds0kehbikagSkZqTKkavZTl9teDfT9aNps2.
+ADMIN_USERS=admin:REPLACE_WITH_HASH_FROM_create_admin.py
 
 # Secret key for admin JWT tokens (generate with: python -c "import secrets; print(secrets.token_urlsafe(64))")
 ADMIN_SECRET_KEY=your-random-secret-key-here
@@ -368,7 +368,7 @@ The sync never generates descriptions or display names. The configuration is rel
 
 ### SAML users not getting admin access
 - Check `ADMIN_EMAILS` and `SUPERADMIN_EMAILS` in `.env`
-- Email must match exactly (case-sensitive)
+- The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The username (`uid`) is not used
 - Restart backend after changes: `sudo systemctl restart slurm-usage-backend`
 
 ### Password login not working

@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import Cookie, HTTPException, Request, status
@@ -21,6 +22,7 @@ def load_saml_settings() -> dict:
     Raises:
         FileNotFoundError: If settings file doesn't exist
         JSONDecodeError: If settings file is invalid
+        ValueError: If production runs with settings that skip response validation
     """
     saml_settings_path = os.getenv("SAML_SETTINGS_PATH", "saml/settings.json")
 
@@ -30,6 +32,9 @@ def load_saml_settings() -> dict:
 
     with open(saml_settings_path) as f:
         saml_settings = json.load(f)
+
+    if get_settings().is_production():
+        check_production_saml_settings(saml_settings)
 
     # Load certificates from files
     cert_path = Path(saml_settings_path).parent / "certs"
@@ -45,6 +50,65 @@ def load_saml_settings() -> dict:
             saml_settings["sp"]["privateKey"] = f.read()
 
     return saml_settings
+
+
+def check_production_saml_settings(saml_settings: dict) -> None:
+    """Raise unless the settings make python3-saml validate audience, destination, time and signatures.
+
+    With ``strict`` false the library skips audience, destination, issuer and
+    timestamp checks, so an assertion issued to another service provider, or an
+    expired one, would be accepted.
+
+    Raises:
+        ValueError: Naming every setting that is not production-safe
+    """
+    security = saml_settings.get("security") or {}
+    problems = []
+    if saml_settings.get("strict") is not True:
+        problems.append("strict must be true")
+    if saml_settings.get("debug"):
+        problems.append("debug must be false")
+    if not (security.get("wantAssertionsSigned") or security.get("wantMessagesSigned")):
+        problems.append("security.wantAssertionsSigned or security.wantMessagesSigned must be true")
+    if problems:
+        msg = "SAML settings are not safe for production: " + "; ".join(problems)
+        raise ValueError(msg)
+
+
+# Cookie that binds a SAML response to the login this browser started
+LOGIN_STATE_COOKIE = "saml_request"
+LOGIN_STATE_MINUTES = 10
+
+
+def create_login_state(request_id: str) -> str:
+    """Signed, short-lived token carrying the AuthnRequest ID of a login in progress."""
+    from datetime import datetime, timedelta
+
+    import jwt
+
+    expires = datetime.utcnow() + timedelta(minutes=LOGIN_STATE_MINUTES)
+    return jwt.encode({"rid": request_id, "exp": expires}, _session_secret(), algorithm="HS256")
+
+
+def read_login_state(token: str | None) -> str | None:
+    """The AuthnRequest ID from a login-state token, or None if absent, expired or not signed by this server."""
+    import jwt
+
+    if not token:
+        return None
+    try:
+        request_id = jwt.decode(token, _session_secret(), algorithms=["HS256"]).get("rid")
+    except jwt.InvalidTokenError:
+        return None
+    return request_id if isinstance(request_id, str) else None
+
+
+def _session_secret() -> str:
+    secret_key = os.getenv("SECRET_KEY")
+    if not secret_key:
+        msg = "Secret key not configured"
+        raise ValueError(msg)
+    return secret_key
 
 
 def init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
@@ -68,6 +132,39 @@ def init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
 
     saml_settings = load_saml_settings()
     return OneLogin_Saml2_Auth(request_data, saml_settings)
+
+
+# Mail attributes, in the order they are tried
+MAIL_ATTRIBUTES = ("email", "mail", "emailAddress", "urn:oid:0.9.2342.19200300.100.1.3")
+# eduPersonPrincipalName: user@scope, where a federation checks the scope against the asserting institution
+PRINCIPAL_NAME_ATTRIBUTES = ("eduPersonPrincipalName", "urn:oid:1.3.6.1.4.1.5923.1.1.1.6")
+
+
+def _first_values(attributes: dict, names: tuple[str, ...]) -> list[str]:
+    values = []
+    for name in names:
+        found = attributes.get(name)
+        if isinstance(found, list) and found and isinstance(found[0], str):
+            values.append(found[0])
+    return values
+
+
+def saml_email(user: dict) -> str | None:
+    """The user's mail address from the SAML attributes, if the IdP released one."""
+    mails = _first_values(user.get("attributes") or {}, MAIL_ATTRIBUTES)
+    return mails[0] if mails else None
+
+
+def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool]) -> str | None:
+    """The identifier under which a SAML user is on the admin lists, or None.
+
+    Only the released mail address and the scoped eduPersonPrincipalName are
+    compared. The unscoped ``uid``/NameID is never turned into an address,
+    because the same uid exists at other institutions of a federation.
+    """
+    attributes = user.get("attributes") or {}
+    candidates = _first_values(attributes, MAIL_ATTRIBUTES) + _first_values(attributes, PRINCIPAL_NAME_ATTRIBUTES)
+    return next((candidate for candidate in candidates if is_admin_email(candidate)), None)
 
 
 def is_saml_enabled() -> bool:

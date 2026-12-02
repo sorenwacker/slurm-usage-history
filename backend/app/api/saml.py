@@ -4,10 +4,16 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from ..core.saml_auth import (
+    LOGIN_STATE_COOKIE,
+    LOGIN_STATE_MINUTES,
+    create_login_state,
     create_session_token,
     get_current_user_saml,
     init_saml_auth,
     is_saml_enabled,
+    read_login_state,
+    saml_admin_identity,
+    saml_email,
 )
 
 router = APIRouter()
@@ -37,7 +43,18 @@ async def saml_login(request: Request, redirect_to: str | None = None):
     relay_state = redirect_to or "/"
 
     sso_url = auth.login(return_to=relay_state)
-    return RedirectResponse(url=sso_url, status_code=status.HTTP_302_FOUND)
+    response = RedirectResponse(url=sso_url, status_code=status.HTTP_302_FOUND)
+    # The IdP posts back cross-site, so the cookie needs SameSite=None, which browsers only accept with Secure
+    response.set_cookie(
+        key=LOGIN_STATE_COOKIE,
+        value=create_login_state(auth.get_last_request_id()),
+        path="/",
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=LOGIN_STATE_MINUTES * 60,
+    )
+    return response
 
 
 @router.post("/acs")
@@ -54,6 +71,14 @@ async def saml_acs(request: Request):
         raise HTTPException(
             status_code=status.HTTP_501_NOT_IMPLEMENTED,
             detail="SAML authentication is not enabled",
+        )
+
+    # Only a response to a login this browser started is accepted: no unsolicited or replayed responses
+    request_id = read_login_state(request.cookies.get(LOGIN_STATE_COOKIE))
+    if request_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No SAML login in progress; start at /saml/login",
         )
 
     # Get POST data
@@ -86,7 +111,7 @@ async def saml_acs(request: Request):
     saml_settings = load_saml_settings()
     auth = OneLogin_Saml2_Auth(request_data, saml_settings)
 
-    auth.process_response()
+    auth.process_response(request_id=request_id)
     errors = auth.get_errors()
 
     if errors:
@@ -100,6 +125,12 @@ async def saml_acs(request: Request):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="SAML authentication failed",
+        )
+
+    if auth.get_last_response_in_response_to() != request_id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="SAML response does not answer the login started by this browser",
         )
 
     # Get user attributes
@@ -172,6 +203,7 @@ async def saml_acs(request: Request):
         max_age=86400,  # 24 hours
         samesite="lax",
     )
+    response.delete_cookie(key=LOGIN_STATE_COOKIE, path="/", secure=True, httponly=True, samesite="none")
 
     return response
 
@@ -336,47 +368,14 @@ async def get_current_user_info(
 
     settings = get_settings()
 
-    # Extract email from SAML attributes
-    email = None
-    if current_user.get("attributes"):
-        # Try common SAML email attribute names
-        email_attrs = (
-            current_user["attributes"].get("email")
-            or current_user["attributes"].get("mail")
-            or current_user["attributes"].get("emailAddress")
-        )
-        if email_attrs and isinstance(email_attrs, list) and len(email_attrs) > 0:
-            email = email_attrs[0]
+    admin_identity = saml_admin_identity(current_user, settings.is_admin_email)
 
-    # Check if user is admin
-    is_admin = False
+    # In dev mode (SAML disabled), the dev_admin parameter decides; it only affects the UI
+    is_admin = dev_admin if not is_saml_enabled() and dev_admin is not None else admin_identity is not None
 
-    # In dev mode (SAML disabled), allow dev_admin parameter to override
-    if not is_saml_enabled() and dev_admin is not None:
-        is_admin = dev_admin
-        print(f"[DEBUG] Dev mode: is_admin overridden to {is_admin}")
-    elif email:
-        is_admin = settings.is_admin_email(email)
-        # Debug logging
-        print(f"[DEBUG] Email: {email}, is_admin: {is_admin}, admin_emails: {settings.get_admin_email_roles()}")
-    else:
-        # If not found by email, check if username (netid) matches any admin email prefix
-        # E.g., username "jdoe" matches "jdoe@tudelft.nl"
-        if current_user.get("username"):
-            username = current_user.get("username")
-            # Check if username@tudelft.nl is in admin emails
-            full_email = f"{username}@tudelft.nl"
-            is_admin = settings.is_admin_email(full_email)
-            print(f"[DEBUG] Checking username: {username}, full_email: {full_email}, is_admin: {is_admin}")
-            # If we found a match, use the constructed email
-            if is_admin and not email:
-                email = full_email
-
-    result = {
+    return {
         "username": current_user.get("username"),
-        "email": email,
+        "email": admin_identity or saml_email(current_user),
         "is_admin": is_admin,
         "attributes": current_user.get("attributes", {}),
     }
-    print(f"[DEBUG] /saml/me returning: {result}")
-    return result
