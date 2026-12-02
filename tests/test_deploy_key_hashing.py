@@ -7,6 +7,12 @@ from backend.app.api import admin
 from backend.app.db.clusters import ClusterDB, hash_api_key
 
 
+class _NoData:
+    @staticmethod
+    def get_hostnames():
+        return []
+
+
 def record(path, name="A"):
     return next(c for c in json.loads(path.read_text())["clusters"].values() if c["name"] == name)
 
@@ -63,3 +69,26 @@ def test_deploy_key_status_reports_a_hashed_key_as_valid(tmp_path, monkeypatch):
 
     assert status["deploy_key_exists"] is True
     assert status["is_valid"] is True
+
+
+def test_application_startup_hashes_plaintext_deploy_keys(tmp_path, monkeypatch):
+    # The docs promise the migration at startup, not at the first admin or agent request
+    from backend.app import datastore_singleton, main
+    from backend.app.db import clusters
+
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "data" / "clusters.json"
+    path.parent.mkdir()
+    path.write_text(
+        json.dumps({"clusters": {"id1": {"id": "id1", "name": "A", "deploy_key": "deploy_legacy"}}, "stats": {}})
+    )
+    monkeypatch.setattr(clusters, "_cluster_db", None)
+    monkeypatch.setattr(datastore_singleton, "get_datastore", _NoData)
+
+    async def start_and_stop():
+        async with main.lifespan(main.app):
+            pass
+
+    asyncio.run(start_and_stop())
+
+    assert "deploy_legacy" not in path.read_text()
