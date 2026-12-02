@@ -39,13 +39,21 @@ class ClusterDB:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._ensure_db_exists()
-        self._hash_plaintext_deploy_keys()
+        self._hash_plaintext_keys()
 
-    def _hash_plaintext_deploy_keys(self):
-        """Remove plaintext deploy keys left by earlier versions, so the file never holds a usable one."""
+    def _hash_plaintext_keys(self):
+        """Remove plaintext API and deploy keys left by earlier versions, so the file never holds a usable one.
+
+        Runs for every cluster, active or not: migrating on use would skip inactive clusters and idle agents.
+        """
         db = self._read_db()
-        replaced = [_hash_plaintext_deploy_key(c) for c in db["clusters"].values()]
-        if any(replaced):
+        replaced = False
+        for cluster in db["clusters"].values():
+            replaced |= _hash_plaintext_deploy_key(cluster)
+            if cluster.get("api_key"):
+                _store_api_key(cluster, cluster["api_key"])
+                replaced = True
+        if replaced:
             self._write_db(db)
 
     def _ensure_db_exists(self):
@@ -208,30 +216,20 @@ class ClusterDB:
         return new_api_key
 
     def verify_api_key(self, api_key: str) -> str | None:
-        """Return the active cluster name for a key, or None.
-
-        Records that still hold a plaintext ``api_key`` (created before hashing)
-        are migrated to a hash the first time they are verified.
-        """
+        """Return the active cluster name for a key, or None."""
         db = self._read_db()
         key_hash = hash_api_key(api_key)
         for cluster in db["clusters"].values():
             if not cluster.get("active", True):
                 continue
-            if cluster.get("api_key_hash") == key_hash:
-                return cluster["name"]
-            if cluster.get("api_key") == api_key:
-                _store_api_key(cluster, api_key)
-                self._write_db(db)
+            if hmac.compare_digest(cluster.get("api_key_hash", ""), key_hash):
                 return cluster["name"]
         return None
 
     def has_active_api_keys(self) -> bool:
         """Whether any active cluster has a key configured."""
         db = self._read_db()
-        return any(
-            c.get("active", True) and (c.get("api_key_hash") or c.get("api_key")) for c in db["clusters"].values()
-        )
+        return any(c.get("active", True) and c.get("api_key_hash") for c in db["clusters"].values())
 
     def update_submission_stats(self, cluster_name: str, job_count: int):
         """Update submission statistics for a cluster."""

@@ -11,6 +11,10 @@ def stored(db, name):
     return next(c for c in json.loads(db.db_path.read_text())["clusters"].values() if c["name"] == name)
 
 
+def stored_record(path):
+    return next(iter(json.loads(path.read_text())["clusters"].values()))
+
+
 def test_create_returns_key_once_and_stores_only_hash(tmp_path):
     db = ClusterDB(str(tmp_path / "clusters.json"))
     created = db.create_cluster(name="A")
@@ -40,7 +44,7 @@ def test_rotate_and_deploy_key_exchange_issue_fresh_keys(tmp_path):
     assert "api_key" not in stored(db, "A")
 
 
-def test_legacy_plaintext_key_is_migrated_on_first_use(tmp_path):
+def test_legacy_plaintext_key_is_hashed_when_the_database_opens(tmp_path):
     path = tmp_path / "clusters.json"
     path.write_text(
         json.dumps(
@@ -92,3 +96,16 @@ def test_cluster_config_path_default_inside_checkout(monkeypatch):
         assert default_cluster_config_path().parts[-3:] == ("backend", "config", "clusters.yaml")
     finally:
         get_settings.cache_clear()
+
+
+def test_startup_hashes_plaintext_api_keys_of_inactive_clusters(tmp_path):
+    # verify_api_key skips inactive clusters, so migrating on use would leave their keys in plaintext
+    path = tmp_path / "clusters.json"
+    legacy = {"id": "id1", "name": "A", "api_key": "plain-api-key", "active": False}
+    path.write_text(json.dumps({"clusters": {"id1": legacy}, "stats": {}}))
+
+    ClusterDB(str(path))
+
+    assert "plain-api-key" not in path.read_text()
+    assert stored_record(path)["api_key_hash"] == hash_api_key("plain-api-key")
+    assert stored_record(path)["api_key_prefix"] == "plain-ap"
