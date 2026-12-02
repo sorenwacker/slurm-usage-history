@@ -23,7 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.5] - 2026-12-02
 
 ### Security
-- dnspython 2.9.2 (GHSA-vvf4-9x63-8xvv, high) and opentelemetry-api 1.45.2 (GHSA-mf5v-w3w3-f6cg, medium) in the backend
+- dnspython 2.9.2 (GHSA-vvf4-9x63-8xvv, high) and opentelemetry-api 1.45.2 (GHSA-mf5v-w3w3-f6cg, medium) in the backend, for installs from `uv.lock`. Both are pinned only in the lockfile; an install with `pip install` or `uv pip install` keeps an older version already present. The DAIC production deploy installed that way and ran dnspython 2.8.0 until its deploy was changed to `uv sync --frozen` and 0.7.6 was redeployed
 - follow-redirects 1.16.2 (GHSA-mrwp-f3q8-3g9p, high) in the frontend
 - minimatch 11.0.8 with typescript-eslint (GHSA-cf2h-pxjq-68xw) in the frontend lint tooling; not part of the served bundle
 
