@@ -1,6 +1,7 @@
 """Simple JSON-based database for cluster management."""
 
 import hashlib
+import hmac
 import json
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -22,6 +23,15 @@ def _store_api_key(cluster: dict, api_key: str) -> None:
     cluster.pop("api_key", None)
 
 
+def _hash_plaintext_deploy_key(cluster: dict) -> bool:
+    """Replace a plaintext ``deploy_key`` written by an earlier version with its hash; True if one was replaced."""
+    plaintext = cluster.pop("deploy_key", None)
+    if plaintext is None:
+        return False
+    cluster["deploy_key_hash"] = hash_api_key(plaintext)
+    return True
+
+
 class ClusterDB:
     """Simple JSON-based database for storing cluster information."""
 
@@ -29,6 +39,14 @@ class ClusterDB:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._ensure_db_exists()
+        self._hash_plaintext_deploy_keys()
+
+    def _hash_plaintext_deploy_keys(self):
+        """Remove plaintext deploy keys left by earlier versions, so the file never holds a usable one."""
+        db = self._read_db()
+        replaced = [_hash_plaintext_deploy_key(c) for c in db["clusters"].values()]
+        if any(replaced):
+            self._write_db(db)
 
     def _ensure_db_exists(self):
         """Create database file if it doesn't exist."""
@@ -258,7 +276,7 @@ class ClusterDB:
         now = datetime.utcnow()
         expires_at = now + timedelta(days=expires_days)
 
-        db["clusters"][cluster_id]["deploy_key"] = deploy_key
+        db["clusters"][cluster_id]["deploy_key_hash"] = hash_api_key(deploy_key)
         db["clusters"][cluster_id]["deploy_key_created"] = now.isoformat()
         db["clusters"][cluster_id]["deploy_key_expires_at"] = expires_at.isoformat()
         db["clusters"][cluster_id]["deploy_key_used"] = False
@@ -281,10 +299,10 @@ class ClusterDB:
         """
         db = self._read_db()
 
-        # Find cluster by deploy key
+        key_hash = hash_api_key(deploy_key)
         cluster_id = None
         for cid, cluster in db["clusters"].items():
-            if cluster.get("deploy_key") == deploy_key:
+            if hmac.compare_digest(cluster.get("deploy_key_hash", ""), key_hash):
                 cluster_id = cid
                 break
 
