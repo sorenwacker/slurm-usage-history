@@ -527,7 +527,7 @@ async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_curre
 
     from datetime import datetime
 
-    deploy_key_exists = cluster.get("deploy_key") is not None
+    deploy_key_exists = cluster.get("deploy_key_hash") is not None
     deploy_key_used = cluster.get("deploy_key_used", False)
     deploy_key_created = cluster.get("deploy_key_created")
     deploy_key_used_at = cluster.get("deploy_key_used_at")

@@ -104,6 +104,7 @@ The deploy key:
 - Expires after 7 days
 - Can only be used once
 - Is automatically invalidated after setup
+- Is shown once when generated; the dashboard stores only its hash
 
 ### 2. Manual Setup (Alternative)
 

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The agent no longer takes keys as command-line arguments, where other users of a login node can read them from the process list. `setup` reads the deploy key from `SLURM_DASHBOARD_DEPLOY_KEY` and `create-config` the API key from `SLURM_DASHBOARD_API_KEY`, each falling back to a hidden prompt. `--deploy-key` and `--api-key` are removed and fail with a message naming the variable; the setup command in the admin panel uses the variable
 - `config.json` is created with mode `0600` instead of being written first and restricted afterwards
 - The agent refuses `http://` dashboard URLs except for `localhost`, `127.0.0.1` and `::1`, so its key is not sent unencrypted
+- Deploy keys are stored as SHA-256 hashes instead of plaintext in `clusters.json`, so a reader of the file cannot use an unexpired deploy key to obtain a cluster's API key. Existing plaintext deploy keys are hashed at startup
 
 ## [0.7.6] - 2026-12-02
 
