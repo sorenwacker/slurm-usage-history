@@ -230,9 +230,10 @@ Every pull request to `main` runs these GitHub Actions jobs; all must pass, and 
 - Backend and chart tests (`pytest`)
 - Lint: `ruff check`, `ruff format --check`, `mypy`, `vulture`
 - Frontend: `tsc --noEmit`, `eslint`, `vitest`
+- Secret scan: `gitleaks` over every tracked file and the pull request's commits, with the rules in `.gitleaks.toml` (the defaults plus bcrypt hashes)
 - Documentation build
 
-The ruff, vulture and mypy checks also run as pre-commit hooks (`uvx pre-commit install`).
+The ruff, vulture, mypy and gitleaks checks also run as pre-commit hooks (`uvx pre-commit install`).
 
 `tests/test_ci_gates.py` fails if a workflow step sets `continue-on-error`, if an action is not pinned to a commit SHA, or if the workflow token has more than `contents: read`.
 

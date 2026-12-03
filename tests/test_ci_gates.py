@@ -65,6 +65,8 @@ def test_token_is_read_only(path):
         "eslint",
         "vitest",
         "mkdocs build",
+        "gitleaks dir",
+        "gitleaks git",
     ],
 )
 def test_documented_gate_runs(command):
@@ -78,3 +80,12 @@ def test_pre_commit_ruff_matches_the_locked_ruff():
     hooks = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text())["repos"]
     pinned = next(r["rev"] for r in hooks if r["repo"].endswith("/ruff-pre-commit"))
     assert pinned == f"v{locked}"
+
+
+def test_pre_commit_gitleaks_matches_the_ci_gitleaks():
+    hooks = yaml.safe_load((ROOT / ".pre-commit-config.yaml").read_text())["repos"]
+    pinned = next(r["rev"] for r in hooks if r["repo"].endswith("/gitleaks"))
+    ci_versions = [
+        job.get("env", {}).get("GITLEAKS_VERSION") for path in WORKFLOWS for job in load(path)["jobs"].values()
+    ]
+    assert f"v{next(v for v in ci_versions if v)}" == pinned

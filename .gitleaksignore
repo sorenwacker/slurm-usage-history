@@ -1,0 +1,3 @@
+# Each line ignores one finding by fingerprint (file:rule:line), never a whole path.
+# Minified library code in the committed fallback frontend bundle: "this.keys,..." is a variable, not a key
+backend/app/static/assets/index-Ovj15iGv.js:generic-api-key:3278
