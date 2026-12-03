@@ -5,8 +5,9 @@ loading all data into memory, providing much better performance and
 scalability compared to the pandas-based approach.
 """
 
+import functools
 import logging
-import os
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -27,6 +28,17 @@ import pandas as pd
 from slurm_usage_history.memory import add_memory_columns
 
 logger = logging.getLogger(__name__)
+
+
+@functools.cache
+def _extension_directory() -> str:
+    """A private DuckDB extension directory for this process.
+
+    DuckDB loads extensions from this directory. A predictable path under /tmp could be
+    created in advance by another local user, who would then choose the code loaded;
+    mkdtemp gives an unpredictable name with mode 0700.
+    """
+    return tempfile.mkdtemp(prefix="duckdb-extensions-")
 
 
 def _sql_path(path: Path) -> str:
@@ -108,13 +120,8 @@ class DuckDBDataStore(metaclass=Singleton):
         DuckDB connections are not thread-safe, so we maintain one per thread.
         """
         if not hasattr(self._local, "conn") or self._local.conn is None:
-            # Create DuckDB extension directory in /tmp to avoid read-only filesystem issues
-            # Use process ID to avoid conflicts between multiple workers
-            extension_dir = f"/tmp/.duckdb-{os.getpid()}"
-            os.makedirs(extension_dir, exist_ok=True)
-
-            # Connect with explicit extension directory configuration
-            self._local.conn = duckdb.connect(":memory:", config={"extension_directory": extension_dir})
+            # An explicit extension directory avoids DuckDB's default under a possibly read-only home
+            self._local.conn = duckdb.connect(":memory:", config={"extension_directory": _extension_directory()})
 
             # Install and load parquet extension
             self._local.conn.execute("INSTALL parquet")

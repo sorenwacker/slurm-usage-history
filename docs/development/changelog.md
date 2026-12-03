@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- DuckDB's extension directory is created with `mkdtemp` (mode `0700`, unpredictable name) instead of `/tmp/.duckdb-<pid>`, which another local user could create in advance and fill with extensions the dashboard then loads
+
 ### Changed
 - GitHub CI blocks merges: backend tests no longer pass when failing, and ruff, mypy, vulture, eslint and vitest run on every pull request, as they did only on GitLab. Actions are pinned to commit SHAs and the workflow token is read-only
 - gitleaks scans every tracked file and the commits of each pull request in CI, and staged changes in pre-commit; a custom rule catches bcrypt hashes, which the default rules miss
