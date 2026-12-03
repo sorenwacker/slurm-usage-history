@@ -233,6 +233,8 @@ Every pull request to `main` runs these GitHub Actions jobs; all must pass, and 
 - Secret scan: `gitleaks` over every tracked file and the pull request's commits, with the rules in `.gitleaks.toml` (the defaults plus bcrypt hashes)
 - Documentation build
 
+A release pull request (branch `release/*`) also runs `pip-audit` over `uv.lock` and `npm audit --omit=dev` over `frontend/package-lock.json`. An advisory that cannot be fixed yet, or does not apply, is accepted only through an entry with a reason in `audit-ignore.toml`; `scripts/audit_dependencies.py` also fails on an entry without a reason, an entry that no longer matches, and an audit that did not run.
+
 `print` is allowed only in the command-line entry points listed under `per-file-ignores` in `pyproject.toml`; library and backend code log instead. A rule is silenced on a single line only with a `noqa` comment that states why the finding does not apply.
 
 The ruff, vulture, mypy and gitleaks checks also run as pre-commit hooks (`uvx pre-commit install`).

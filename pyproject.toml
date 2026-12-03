@@ -230,6 +230,7 @@ pydocstyle.convention = "google"
 # Command-line entry points: printing is their output
 "backend/create_admin.py" = ["T201"]
 "scripts/cleanup_old_data.py" = ["T201"]
+"scripts/audit_dependencies.py" = ["T201"]
 "src/slurm_usage_history/backend/cli.py" = ["T201"]
 "src/slurm_usage_history/scripts/cluster_agent.py" = ["T201", "S603"]  # runs the exporter with argv built in code
 "src/slurm_usage_history/scripts/waiting_times.py" = ["T201", "S607"]  # squeue from PATH on the cluster
