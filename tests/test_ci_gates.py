@@ -67,6 +67,9 @@ def test_token_is_read_only(path):
         "mkdocs build",
         "gitleaks dir",
         "gitleaks git",
+        "pip-audit",
+        "npm audit --omit=dev",
+        "scripts/audit_dependencies.py",
     ],
 )
 def test_documented_gate_runs(command):
@@ -89,3 +92,8 @@ def test_pre_commit_gitleaks_matches_the_ci_gitleaks():
         job.get("env", {}).get("GITLEAKS_VERSION") for path in WORKFLOWS for job in load(path)["jobs"].values()
     ]
     assert f"v{next(v for v in ci_versions if v)}" == pinned
+
+
+def test_dependency_audit_gates_release_pull_requests():
+    jobs = {job.get("name"): job for path in WORKFLOWS for job in load(path)["jobs"].values()}
+    assert jobs["Dependency Audit"]["if"] == "startsWith(github.head_ref, 'release/')"

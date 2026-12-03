@@ -1,0 +1,6 @@
+# Advisories accepted for a release; scripts/audit_dependencies.py fails on any advisory not listed
+# here, on an entry without a reason, and on an entry that no longer matches a reported advisory.
+
+[[ignore]]
+id = "PYSEC-2024-161"
+reason = "Mapped to pyarrow by the PyPI advisory, but CVE-2024-52338 is in the Apache Arrow R package (NVD, Apache announcement 2024-11-28). This project uses pyarrow from Python only, with no R bridge."

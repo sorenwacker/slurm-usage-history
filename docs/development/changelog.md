@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - DuckDB's extension directory is created with `mkdtemp` (mode `0700`, unpredictable name) instead of `/tmp/.duckdb-<pid>`, which another local user could create in advance and fill with extensions the dashboard then loads
 
 ### Changed
+- Release pull requests run `pip-audit` and `npm audit` over the lockfiles and fail on any advisory not accepted with a reason in `audit-ignore.toml`. PYSEC-2024-161 is accepted: it maps CVE-2024-52338, a flaw in the Apache Arrow R package, to pyarrow
 - ruff enforces the `S` (bandit) and `T20` (print) rules. Backend configuration errors and unreadable admin lists in `clusters.json` are logged instead of printed or ignored. The unused `print_column_info_in_markdown` helper and the `tabulate` dependency are removed
 - GitHub CI blocks merges: backend tests no longer pass when failing, and ruff, mypy, vulture, eslint and vitest run on every pull request, as they did only on GitLab. Actions are pinned to commit SHAs and the workflow token is read-only
 - gitleaks scans every tracked file and the commits of each pull request in CI, and staged changes in pre-commit; a custom rule catches bcrypt hashes, which the default rules miss
