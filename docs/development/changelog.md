@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-03
+
 ### Security
 - DuckDB's extension directory is created with `mkdtemp` (mode `0700`, unpredictable name) instead of `/tmp/.duckdb-<pid>`, which another local user could create in advance and fill with extensions the dashboard then loads
 
