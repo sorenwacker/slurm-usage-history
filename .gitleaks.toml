@@ -1,0 +1,18 @@
+# Secret scanning for pre-commit and CI; extends the default gitleaks rules.
+title = "slurm-usage-history"
+
+[extend]
+useDefault = true
+
+# Not covered by the defaults: two admin password hashes were committed as configuration before 0.7.6
+[[rules]]
+id = "bcrypt-hash"
+description = "bcrypt password hash, also with docker-compose $$ escaping"
+regex = '''\$\$?2[aby]\$\$?\d{2}\$\$?[./A-Za-z0-9]{53}'''
+keywords = ["$2a$", "$2b$", "$2y$", "$$2a$$", "$$2b$$", "$$2y$$"]
+
+# Docs and docstrings show the X-API-Key header with a value such as your-api-key-here
+[[allowlists]]
+description = "placeholder key values"
+regexTarget = "secret"
+regexes = ['''^your-[a-z0-9-]+$''']
