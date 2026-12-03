@@ -6,24 +6,28 @@ on:
   pull_request:
     branches: [main]
 
+# Jobs only read the repository; a compromised step cannot push or publish
+permissions:
+  contents: read
+
+# Actions are pinned to commit SHAs (tags can be moved); the comment names the release
 jobs:
   chart-generation:
     name: Chart Generation Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install uv
-        run: pip install uv
+        run: pip install uv==0.13.4
 
       - name: Install dependencies
-        run: uv sync --all-extras
+        run: uv sync --frozen --all-extras
 
       - name: Run chart generation tests
         run: uv run pytest tests/test_chart_generation.py -v
@@ -32,32 +36,61 @@ jobs:
     name: Backend API Tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install uv
-        run: pip install uv
+        run: pip install uv==0.13.4
 
       - name: Install dependencies
-        run: uv sync --all-extras
+        run: uv sync --frozen --all-extras
 
       - name: Run backend tests
         run: uv run pytest tests/ -v --ignore=tests/test_chart_generation.py
-        continue-on-error: true
 
-  frontend-types:
-    name: Frontend Type Checking
+  lint:
+    name: Python Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: '3.11'
+
+      - name: Install uv
+        run: pip install uv==0.13.4
+
+      - name: Install dependencies
+        run: uv sync --frozen --all-extras
+
+      - name: Ruff
+        run: uv run ruff check
+
+      - name: Ruff format
+        run: uv run ruff format --check .
+
+      - name: Mypy
+        run: uv run mypy src/slurm_usage_history backend/app scripts
+
+      - name: Vulture
+        run: >-
+          uvx vulture@2.14 --min-confidence 80 --ignore-names 'metric_name,allowed_pie_dimensions'
+          src/slurm_usage_history backend/app scripts
+
+  frontend-types:
+    name: Frontend Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
           node-version: '22'
           cache: npm
@@ -71,19 +104,31 @@ jobs:
         working-directory: frontend
         run: npx tsc --noEmit
 
+      - name: ESLint
+        working-directory: frontend
+        run: npx eslint src --max-warnings 20
+
+      - name: Unit tests
+        working-directory: frontend
+        run: npx vitest run
+
   docs:
     name: Documentation Build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with:
           python-version: '3.11'
 
-      - name: Install MkDocs
-        run: pip install mkdocs-material
+      - name: Install uv
+        run: pip install uv==0.13.4
+
+      # The docs tooling comes from uv.lock, so a new mkdocs-material release cannot change the build unreviewed
+      - name: Install dependencies
+        run: uv sync --frozen --all-extras
 
       - name: Build documentation
-        run: mkdocs build --strict
+        run: uv run mkdocs build --strict

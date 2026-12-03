@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- GitHub CI blocks merges: backend tests no longer pass when failing, and ruff, mypy, vulture, eslint and vitest run on every pull request, as they did only on GitLab. Actions are pinned to commit SHAs and the workflow token is read-only
+
 ## [0.7.8] - 2026-12-02
 
 ### Security

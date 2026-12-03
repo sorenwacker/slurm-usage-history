@@ -16,20 +16,26 @@ from slurm_usage_history.scripts.node_inventory import (
 
 SCONTROL_NODES = "\n".join(
     [
-        "NodeName=gpu01 Arch=x86_64 CoresPerSocket=24 CPUAlloc=0 CPUTot=48 CPULoad=0.01 AvailableFeatures=a40,avx2 "
-        "Gres=gpu:a100:4(S:0-1) NodeAddr=gpu01 RealMemory=385000 AllocMem=0 Sockets=2 ThreadsPerCore=1 "
-        "State=IDLE Partitions=gpu,general",
-        "NodeName=cpu01 Arch=x86_64 CoresPerSocket=12 CPUAlloc=0 CPUTot=24 CPULoad=0.00 AvailableFeatures=(null) "
-        "Gres=(null) NodeAddr=cpu01 RealMemory=192000 AllocMem=0 Sockets=2 ThreadsPerCore=1 State=IDLE "
-        "Partitions=general",
+        (
+            "NodeName=gpu01 Arch=x86_64 CoresPerSocket=24 CPUAlloc=0 CPUTot=48 CPULoad=0.01 AvailableFeatures=a40,avx2 "
+            "Gres=gpu:a100:4(S:0-1) NodeAddr=gpu01 RealMemory=385000 AllocMem=0 Sockets=2 ThreadsPerCore=1 "
+            "State=IDLE Partitions=gpu,general"
+        ),
+        (
+            "NodeName=cpu01 Arch=x86_64 CoresPerSocket=12 CPUAlloc=0 CPUTot=24 CPULoad=0.00 AvailableFeatures=(null) "
+            "Gres=(null) NodeAddr=cpu01 RealMemory=192000 AllocMem=0 Sockets=2 ThreadsPerCore=1 State=IDLE "
+            "Partitions=general"
+        ),
         "NodeName=mixed01 CPUTot=64 Gres=gpu:a100:2,gpu:v100:2 RealMemory=512000 Partitions=gpu",
         "",
     ]
 )
 SCONTROL_PARTITIONS = "\n".join(
     [
-        "PartitionName=general AllowGroups=ALL Default=YES MaxTime=7-00:00:00 Nodes=gpu01,cpu01 State=UP "
-        "TotalCPUs=72 TotalNodes=2",
+        (
+            "PartitionName=general AllowGroups=ALL Default=YES MaxTime=7-00:00:00 Nodes=gpu01,cpu01 State=UP "
+            "TotalCPUs=72 TotalNodes=2"
+        ),
         "PartitionName=gpu AllowGroups=ALL Default=NO MaxTime=UNLIMITED Nodes=gpu01 State=UP TotalCPUs=48 TotalNodes=1",
     ]
 )

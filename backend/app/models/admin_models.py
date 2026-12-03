@@ -1,12 +1,12 @@
 """Models for admin functionality - cluster and API key management."""
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, EmailStr, Field
 
 
-class AdminRole(str, Enum):
+class AdminRole(StrEnum):
     """Admin role levels."""
 
     ADMIN = "admin"  # Can ONLY access user data (color by user, analytics, exports)

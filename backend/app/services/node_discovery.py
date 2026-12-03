@@ -1,7 +1,7 @@
 """Automatic node discovery and cluster config synchronization."""
 
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -147,7 +147,7 @@ class NodeDiscoveryService:
         for key, value in (inventory.get("cluster") or {}).items():
             if value:
                 metadata[key] = value
-        metadata["last_hardware_sync"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        metadata["last_hardware_sync"] = datetime.now(UTC).isoformat(timespec="seconds")
 
         self._write_config(config)
         logger.info("Cluster sync for %s: %s", cluster_name, result)
