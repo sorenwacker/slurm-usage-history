@@ -21,7 +21,7 @@ def extension_directory(tmp_path):
 
 def test_extension_directory_is_not_a_predictable_shared_path(tmp_path):
     # /tmp/.duckdb-<pid> could be created in advance by another user, who then controls the extensions loaded
-    assert extension_directory(tmp_path) != Path(f"/tmp/.duckdb-{os.getpid()}")
+    assert extension_directory(tmp_path) != Path(f"/tmp/.duckdb-{os.getpid()}")  # noqa: S108 - the old path
 
 
 def test_extension_directory_is_private_to_the_server_user(tmp_path):

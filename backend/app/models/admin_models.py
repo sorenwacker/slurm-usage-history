@@ -88,7 +88,7 @@ class AdminLoginResponse(BaseModel):
     """Response model for admin login."""
 
     access_token: str
-    token_type: str = "bearer"
+    token_type: str = "bearer"  # noqa: S105 - OAuth token type, not a password
     expires_in: int
     role: AdminRole
     email: str | None = None

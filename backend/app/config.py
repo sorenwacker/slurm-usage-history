@@ -1,9 +1,12 @@
 """Configuration management for cluster labels and node synonyms."""
 
+import logging
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+logger = logging.getLogger(__name__)
 
 
 def default_cluster_config_path() -> Path:
@@ -37,8 +40,7 @@ class ClusterConfig:
         if self.config_path.exists():
             self.load_config()
         else:
-            print(f"Warning: Config file not found at {self.config_path}")
-            print("Using default configuration (no label mapping)")
+            logger.warning(f"Config file not found at {self.config_path}; using no label mapping")
 
     def load_config(self) -> None:
         """Load configuration from YAML file."""
@@ -49,9 +51,9 @@ class ClusterConfig:
             # Build synonym maps for fast lookup
             self._build_synonym_maps()
 
-            print(f"Loaded cluster configuration from {self.config_path}")
-        except Exception as e:
-            print(f"Error loading config: {e}")
+            logger.info(f"Loaded cluster configuration from {self.config_path}")
+        except Exception:
+            logger.exception(f"Could not load cluster configuration from {self.config_path}")
             self.config = {}
 
     def _build_synonym_maps(self) -> None:

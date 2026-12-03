@@ -242,7 +242,7 @@ class DuckDBDataStore(metaclass=Singleton):
                     MIN(Submit) as min_date,
                     MAX(Submit) as max_date
                 FROM read_parquet('{file_pattern}', union_by_name=true)
-                """
+                """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
             ).fetchone()
 
             if result:
@@ -266,7 +266,7 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true)
                         WHERE {col} IS NOT NULL
                         ORDER BY {col}
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
 
                     # Special handling for Partition: split comma-separated values
@@ -295,7 +295,7 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true, hive_partitioning=false)
                         WHERE NodeList IS NOT NULL AND typeof(NodeList) = 'VARCHAR[]'
                         ORDER BY node
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
                     discovered_nodes = {val[0] for val in node_names if val[0]}
                 except Exception:
@@ -310,11 +310,11 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true, hive_partitioning=false)
                         WHERE NodeList IS NOT NULL AND typeof(NodeList) = 'VARCHAR'
                         ORDER BY node
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
                     discovered_nodes.update(val[0] for val in node_names_str if val[0])
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug(f"No string-typed NodeList in {hostname}: {e}")
 
                 if discovered_nodes:
                     # Run auto-discovery to update cluster config
@@ -467,7 +467,7 @@ class DuckDBDataStore(metaclass=Singleton):
                     FROM read_parquet('{file_pattern}', union_by_name=true)
                     WHERE {where_sql} AND {col} IS NOT NULL
                     ORDER BY {col}
-                    """,
+                    """,  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     params,
                 ).fetchall()
 
@@ -578,7 +578,7 @@ class DuckDBDataStore(metaclass=Singleton):
             available = {
                 row[0]
                 for row in conn.execute(
-                    f"DESCRIBE SELECT * FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)"
+                    f"DESCRIBE SELECT * FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)"  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                 ).fetchall()
             }
             selected = [c for c in columns if c in available]
@@ -588,7 +588,7 @@ class DuckDBDataStore(metaclass=Singleton):
         SELECT {select_sql}
         FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)
         WHERE {where_sql}
-        """
+        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
 
         df = conn.execute(query, params).df()
 

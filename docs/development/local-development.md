@@ -228,10 +228,12 @@ Tests are configured in `pyproject.toml` with:
 Every pull request to `main` runs these GitHub Actions jobs; all must pass, and branch protection on `main` requires them:
 
 - Backend and chart tests (`pytest`)
-- Lint: `ruff check`, `ruff format --check`, `mypy`, `vulture`
+- Lint: `ruff check` including the `S` (bandit) and `T20` (print) rules, `ruff format --check`, `mypy`, `vulture`
 - Frontend: `tsc --noEmit`, `eslint`, `vitest`
 - Secret scan: `gitleaks` over every tracked file and the pull request's commits, with the rules in `.gitleaks.toml` (the defaults plus bcrypt hashes)
 - Documentation build
+
+`print` is allowed only in the command-line entry points listed under `per-file-ignores` in `pyproject.toml`; library and backend code log instead. A rule is silenced on a single line only with a `noqa` comment that states why the finding does not apply.
 
 The ruff, vulture, mypy and gitleaks checks also run as pre-commit hooks (`uvx pre-commit install`).
 

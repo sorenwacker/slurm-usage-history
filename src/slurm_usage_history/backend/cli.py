@@ -19,7 +19,7 @@ def main():
     # Default configuration
     config = {
         "app": "backend.app.main:app",
-        "host": "0.0.0.0",
+        "host": "0.0.0.0",  # noqa: S104 - existing default; binding is decided under C11
         "port": 8100,
         "log_level": "info",
     }

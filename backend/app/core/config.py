@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -7,6 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from ..models.admin_models import AdminRole
 
 load_dotenv()
+
+logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -22,7 +25,7 @@ class Settings(BaseSettings):
 
     # Security (comma-separated string)
     api_keys: str = ""
-    secret_key: str = "change-this-to-a-random-secret-key-in-production"
+    secret_key: str = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - placeholder default
 
     # Admin (comma-separated: username:hashed_password)
     admin_users: str = ""
@@ -97,7 +100,7 @@ class Settings(BaseSettings):
                     db_admin_emails = data["admin_users"].get("admin_emails", [])
                     db_superadmin_emails = data["admin_users"].get("superadmin_emails", [])
             except Exception:
-                pass  # Fall back to environment variables
+                logger.warning(f"Could not read admin users from {db_path}; using environment variables", exc_info=True)
 
         # Add superadmin emails from database
         for email in db_superadmin_emails:
