@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - GitHub CI blocks merges: backend tests no longer pass when failing, and ruff, mypy, vulture, eslint and vitest run on every pull request, as they did only on GitLab. Actions are pinned to commit SHAs and the workflow token is read-only
+- `.gitignore` lists dotfiles explicitly instead of ignoring every one, so shared configuration such as `.dockerignore` and `frontend/.gitignore` is tracked. `.dockerignore` keeps `.env` files, `data/` directories, `certs/` and key files out of image builds
 
 ## [0.7.8] - 2026-12-02
 

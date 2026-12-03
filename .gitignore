@@ -8,9 +8,15 @@ backend.pid
 *.pid
 *.log
 
-.*
-!.gitattributes
-!.github
+# Local tool and editor state. Dotfiles are listed one by one: a blanket ".*" also hid shared configuration
+.claude/
+.vscode/
+.idea/
+.vite/
+# Environment files hold secrets; only the examples are tracked
+.env
+.env.*
+!.env.example
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
