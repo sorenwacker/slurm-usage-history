@@ -151,6 +151,7 @@ from fastapi import APIRouter
 
 router = APIRouter()
 
+
 @router.get("/example")
 async def example_endpoint():
     return {"message": "Hello"}
@@ -221,6 +222,19 @@ Tests are configured in `pyproject.toml` with:
 - Warnings treated as errors for strict validation
 - Coverage reporting enabled
 - Automatic test discovery
+
+### Merge and release gates
+
+Every pull request to `main` runs these GitHub Actions jobs; all must pass, and branch protection on `main` requires them:
+
+- Backend and chart tests (`pytest`)
+- Lint: `ruff check`, `ruff format --check`, `mypy`, `vulture`
+- Frontend: `tsc --noEmit`, `eslint`, `vitest`
+- Documentation build
+
+The ruff, vulture and mypy checks also run as pre-commit hooks (`uvx pre-commit install`).
+
+`tests/test_ci_gates.py` fails if a workflow step sets `continue-on-error`, if an action is not pinned to a commit SHA, or if the workflow token has more than `contents: read`.
 
 ### Manual Testing
 
