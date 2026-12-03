@@ -1,4 +1,5 @@
 import functools
+import logging
 import re
 import time
 from collections.abc import Callable
@@ -6,6 +7,8 @@ from datetime import datetime, timedelta
 from typing import Any, TypeVar
 
 import pandas as pd
+
+logger = logging.getLogger(__name__)
 
 T = TypeVar("T")  # For generic function typing
 
@@ -18,7 +21,7 @@ def timeit(func: Callable[..., T]) -> Callable[..., T]:
         start_time = time.perf_counter()
         result = func(*args, **kwargs)
         elapsed_time = time.perf_counter() - start_time
-        print(f"Function '{func.__name__}' executed in {elapsed_time:.4f} seconds")
+        logger.debug(f"Function '{func.__name__}' executed in {elapsed_time:.4f} seconds")
         return result
 
     return wrapper_timeit
@@ -106,29 +109,6 @@ def month_to_date(year_month_str: str) -> datetime:
 
     # Construct the first day of the given month
     return datetime(year, month, 1)
-
-
-def print_column_info_in_markdown(df: pd.DataFrame) -> None:
-    """
-    Prints the column data types and an example value for each
-    column in markdown format.
-
-    Args:
-        df: The dataframe to inspect.
-    """
-    # Create a list to store the column data type and example value
-    column_info: list[list[Any]] = []
-
-    for column in df.columns:
-        dtype = df[column].dtype
-        example_value = df[column].iloc[0]  # Get the first value as example
-        column_info.append([column, str(dtype), example_value])
-
-    # Create a DataFrame from the list to display in markdown format
-    column_info_df = pd.DataFrame(column_info, columns=["Column", "Data Type", "Example Value"])
-
-    # Print the markdown representation of the dataframe
-    print(column_info_df.to_markdown(index=False))
 
 
 def categorize_time(hours: float | int) -> str:

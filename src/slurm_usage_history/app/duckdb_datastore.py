@@ -5,8 +5,9 @@ loading all data into memory, providing much better performance and
 scalability compared to the pandas-based approach.
 """
 
+import functools
 import logging
-import os
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -27,6 +28,17 @@ import pandas as pd
 from slurm_usage_history.memory import add_memory_columns
 
 logger = logging.getLogger(__name__)
+
+
+@functools.cache
+def _extension_directory() -> str:
+    """A private DuckDB extension directory for this process.
+
+    DuckDB loads extensions from this directory. A predictable path under /tmp could be
+    created in advance by another local user, who would then choose the code loaded;
+    mkdtemp gives an unpredictable name with mode 0700.
+    """
+    return tempfile.mkdtemp(prefix="duckdb-extensions-")
 
 
 def _sql_path(path: Path) -> str:
@@ -108,13 +120,8 @@ class DuckDBDataStore(metaclass=Singleton):
         DuckDB connections are not thread-safe, so we maintain one per thread.
         """
         if not hasattr(self._local, "conn") or self._local.conn is None:
-            # Create DuckDB extension directory in /tmp to avoid read-only filesystem issues
-            # Use process ID to avoid conflicts between multiple workers
-            extension_dir = f"/tmp/.duckdb-{os.getpid()}"
-            os.makedirs(extension_dir, exist_ok=True)
-
-            # Connect with explicit extension directory configuration
-            self._local.conn = duckdb.connect(":memory:", config={"extension_directory": extension_dir})
+            # An explicit extension directory avoids DuckDB's default under a possibly read-only home
+            self._local.conn = duckdb.connect(":memory:", config={"extension_directory": _extension_directory()})
 
             # Install and load parquet extension
             self._local.conn.execute("INSTALL parquet")
@@ -235,7 +242,7 @@ class DuckDBDataStore(metaclass=Singleton):
                     MIN(Submit) as min_date,
                     MAX(Submit) as max_date
                 FROM read_parquet('{file_pattern}', union_by_name=true)
-                """
+                """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
             ).fetchone()
 
             if result:
@@ -259,7 +266,7 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true)
                         WHERE {col} IS NOT NULL
                         ORDER BY {col}
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
 
                     # Special handling for Partition: split comma-separated values
@@ -288,7 +295,7 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true, hive_partitioning=false)
                         WHERE NodeList IS NOT NULL AND typeof(NodeList) = 'VARCHAR[]'
                         ORDER BY node
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
                     discovered_nodes = {val[0] for val in node_names if val[0]}
                 except Exception:
@@ -303,11 +310,11 @@ class DuckDBDataStore(metaclass=Singleton):
                         FROM read_parquet('{file_pattern}', union_by_name=true, hive_partitioning=false)
                         WHERE NodeList IS NOT NULL AND typeof(NodeList) = 'VARCHAR'
                         ORDER BY node
-                        """
+                        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     ).fetchall()
                     discovered_nodes.update(val[0] for val in node_names_str if val[0])
-                except Exception:
-                    pass
+                except Exception as e:
+                    logger.debug(f"No string-typed NodeList in {hostname}: {e}")
 
                 if discovered_nodes:
                     # Run auto-discovery to update cluster config
@@ -460,7 +467,7 @@ class DuckDBDataStore(metaclass=Singleton):
                     FROM read_parquet('{file_pattern}', union_by_name=true)
                     WHERE {where_sql} AND {col} IS NOT NULL
                     ORDER BY {col}
-                    """,
+                    """,  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                     params,
                 ).fetchall()
 
@@ -571,7 +578,7 @@ class DuckDBDataStore(metaclass=Singleton):
             available = {
                 row[0]
                 for row in conn.execute(
-                    f"DESCRIBE SELECT * FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)"
+                    f"DESCRIBE SELECT * FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)"  # noqa: S608 - fixed columns and _file_pattern only; values are bound
                 ).fetchall()
             }
             selected = [c for c in columns if c in available]
@@ -581,7 +588,7 @@ class DuckDBDataStore(metaclass=Singleton):
         SELECT {select_sql}
         FROM read_parquet('{file_pattern}', union_by_name=true, binary_as_string=true)
         WHERE {where_sql}
-        """
+        """  # noqa: S608 - fixed columns and _file_pattern only; values are bound
 
         df = conn.execute(query, params).df()
 

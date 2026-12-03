@@ -37,7 +37,6 @@ agent = [
   "pandas>=2.0.0,<2.2.0",  # Pandas 2.2+ requires numpy 2.0 which needs GCC >= 9.3
   "numpy>=1.24.0,<2.0.0",  # Pin numpy <2.0 for compatibility with older GCC
   "pyarrow>=14.0.1,<15.0.0",  # Older version with pre-built wheels for legacy systems
-  "tabulate>=0.9.0",
   "tqdm>=4.65.0",
   "requests>=2.31.0",  # For API-based data uploads
 ]
@@ -210,6 +209,8 @@ select = [
   "UP",           # pyupgrade
   "YTT",          # flake8-2020
   "EXE",          # flake8-executable
+  "S",            # flake8-bandit (security)
+  "T20",          # flake8-print: library and backend code logs instead
 ]
 ignore = [
   "PLR",     # Design related pylint codes
@@ -226,10 +227,24 @@ pydocstyle.convention = "google"
 "backend/app/services/reports/report_formatters.py" = ["E501"]
 # sys.path manipulation must precede the imports under test
 "tests/test_datastore.py" = ["E402"]
+# Command-line entry points: printing is their output
+"backend/create_admin.py" = ["T201"]
+"scripts/cleanup_old_data.py" = ["T201"]
+"src/slurm_usage_history/backend/cli.py" = ["T201"]
+"src/slurm_usage_history/scripts/cluster_agent.py" = ["T201", "S603"]  # runs the exporter with argv built in code
+"src/slurm_usage_history/scripts/waiting_times.py" = ["T201", "S607"]  # squeue from PATH on the cluster
+# The agent runs SLURM tools found on PATH, with argument lists built in code and no shell
+"src/slurm_usage_history/scripts/exporter.py" = ["S603", "S607"]
+"src/slurm_usage_history/scripts/node_inventory.py" = ["S603"]
+# Synthetic demo data: non-cryptographic randomness is intended
+"scripts/generate_test_cluster_data.py" = ["S311", "T201"]
 "tests/**.py" = [
     "ANN201",  # Missing return type annotation
     "D103",    # Missing docstring
     "S101",    # Use of assert
+    "S105",    # Test keys are fixed placeholder strings
+    "S603",    # Tests run git with fixed arguments
+    "S607",    # git is found on PATH
     "INP001",  # Missing __init__.py
     "ARG001",  # unused arguments are how pytest fixtures are requested
 ]

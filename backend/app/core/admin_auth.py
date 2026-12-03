@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 security = HTTPBearer()
 
 # Value older example files shipped; treated as unset so it can never sign a token
-PLACEHOLDER_SECRET_KEY = "change-this-to-a-random-secret-key-in-production"
+PLACEHOLDER_SECRET_KEY = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - the known placeholder
 
 
 def resolve_signing_key(configured: str | None) -> str:

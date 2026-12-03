@@ -134,7 +134,7 @@ async def admin_login(request: AdminLoginRequest):
     # For password-based auth, default to superadmin role
     return AdminLoginResponse(
         access_token=access_token,
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106 - OAuth token type, not a password
         expires_in=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         role=AdminRole.SUPERADMIN,
         email=None,
@@ -179,7 +179,7 @@ async def get_admin_token_from_saml(request: Request):
 
     return AdminLoginResponse(
         access_token=access_token,
-        token_type="bearer",
+        token_type="bearer",  # noqa: S106 - OAuth token type, not a password
         expires_in=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         role=AdminRole.SUPERADMIN,
         email=email,
@@ -466,7 +466,7 @@ async def get_admin_emails(_admin: str = Depends(get_current_admin)):
                 admin_emails = data["admin_users"].get("admin_emails", [])
                 superadmin_emails = data["admin_users"].get("superadmin_emails", [])
         except Exception:
-            pass  # Fall back to environment variables
+            logger.warning(f"Could not read admin users from {db_path}; using environment variables", exc_info=True)
 
     # Fall back to environment variables if database doesn't have them
     if not admin_emails and not superadmin_emails:

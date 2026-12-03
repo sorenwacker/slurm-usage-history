@@ -140,7 +140,7 @@ def _generate_cache_key(request: FilterRequest) -> str:
     }
     # Convert to JSON string and hash it
     cache_str = json.dumps(cache_dict, sort_keys=True)
-    return hashlib.md5(cache_str.encode()).hexdigest()
+    return hashlib.md5(cache_str.encode(), usedforsecurity=False).hexdigest()
 
 
 def _get_from_cache(cache_key: str) -> dict[str, Any] | None:
