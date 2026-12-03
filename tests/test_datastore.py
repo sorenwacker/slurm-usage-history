@@ -393,23 +393,12 @@ def test_get_complete_periods(temp_datadir, test_data):
         periods = ds.get_complete_periods("testhost", period_type="month")
         assert any(p == "2023-01" for p in periods)
 
-        # Test week periods - adjust for bug in mock
-        try:
-            periods = ds.get_complete_periods("testhost", period_type="week")
-            assert len(periods) > 0
-        except AttributeError as e:
-            # If fails with AttributeError about dayofweek, we can skip this test
-            # This is a limitation of mocking pd.Timestamp
-            print(f"Skipping week test due to: {e}")
+        periods = ds.get_complete_periods("testhost", period_type="week")
+        assert len(periods) > 0
 
-        # Test year periods
-        try:
-            periods = ds.get_complete_periods("testhost", period_type="year")
-            # Current year (2023) should be excluded
-            for period in periods:
-                assert period != "2023"
-        except Exception as e:
-            print(f"Skipping year test due to: {e}")
+        # The current year (2023) is incomplete and excluded
+        periods = ds.get_complete_periods("testhost", period_type="year")
+        assert "2023" not in periods
 
         # Test with later current time
         later_mock = MagicMock()
