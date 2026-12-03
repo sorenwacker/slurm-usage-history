@@ -19,7 +19,7 @@ repos:
       - id: trailing-whitespace
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.15.4  # keep in sync with the ruff version in uv.lock
+    rev: v0.17.0  # must equal the ruff version in uv.lock; tests/test_ci_gates.py checks it
     hooks:
       # first, lint + autofix
       - id: ruff
