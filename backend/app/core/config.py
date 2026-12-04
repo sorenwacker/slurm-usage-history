@@ -1,4 +1,3 @@
-import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -8,8 +7,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from ..models.admin_models import AdminRole
 
 load_dotenv()
-
-logger = logging.getLogger(__name__)
 
 
 class Settings(BaseSettings):
@@ -39,6 +36,7 @@ class Settings(BaseSettings):
     # Data
     data_path: str = "data"
     cluster_config_path: str | None = None  # writable clusters.yaml; default is inside the checkout
+    cluster_db_path: str | None = None  # clusters.json; default data/clusters.json inside the checkout
     auto_refresh_interval: int = 600
 
     # CORS (comma-separated string)
@@ -82,25 +80,10 @@ class Settings(BaseSettings):
         Reads from database first, falls back to environment variables.
         Returns: mapping of lowercase email to AdminRole.
         """
-        import json
-        from pathlib import Path
+        from ..db.clusters import get_cluster_db
 
         email_roles: dict[str, AdminRole] = {}
-
-        # Try reading from database first
-        db_path = Path("data/clusters.json")
-        db_admin_emails = []
-        db_superadmin_emails = []
-
-        if db_path.exists():
-            try:
-                with open(db_path) as f:
-                    data = json.load(f)
-                if "admin_users" in data:
-                    db_admin_emails = data["admin_users"].get("admin_emails", [])
-                    db_superadmin_emails = data["admin_users"].get("superadmin_emails", [])
-            except Exception:
-                logger.warning(f"Could not read admin users from {db_path}; using environment variables", exc_info=True)
+        db_admin_emails, db_superadmin_emails = get_cluster_db().get_admin_emails()
 
         # Add superadmin emails from database
         for email in db_superadmin_emails:

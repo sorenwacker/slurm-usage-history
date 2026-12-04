@@ -10,6 +10,7 @@ import logging
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from typing import Any, ClassVar
@@ -74,6 +75,7 @@ class DuckDBDataStore(metaclass=Singleton):
         directory: str | Path | None = None,
         auto_refresh_interval: int = 600,
         account_formatter: Any | None = None,
+        active_clusters: Callable[[], set[str] | None] | None = None,
     ):
         """Initialize the DuckDBDataStore.
 
@@ -81,6 +83,7 @@ class DuckDBDataStore(metaclass=Singleton):
             directory: Path to the data directory
             auto_refresh_interval: Refresh interval in seconds
             account_formatter: Formatter for account names
+            active_clusters: Returns the names of the active clusters, or None to show every host
 
         Raises:
             ImportError: If DuckDB is not installed
@@ -93,6 +96,7 @@ class DuckDBDataStore(metaclass=Singleton):
         self.directory = Path(directory).expanduser() if directory else Path.cwd()
         self.auto_refresh_interval = auto_refresh_interval
         self.account_formatter = account_formatter
+        self._active_clusters = active_clusters
         self._refresh_thread: threading.Thread | None = None
         self._stop_refresh_flag: threading.Event = threading.Event()
         self._file_timestamps: dict[str, dict[Path, float]] = {}
@@ -144,41 +148,11 @@ class DuckDBDataStore(metaclass=Singleton):
                 }
 
     def get_hostnames(self) -> list[str]:
-        """Retrieve the list of hostnames, filtered by active status."""
-        try:
-            # Read cluster database directly to check active status
-            import json
-            from pathlib import Path
-
-            # Try multiple possible locations for clusters.json
-            possible_paths = [
-                Path("data/clusters.json"),
-                Path("backend/data/clusters.json"),
-                Path("/app/data/clusters.json"),
-                Path("/app/backend/data/clusters.json"),
-            ]
-
-            cluster_data = None
-            for db_path in possible_paths:
-                if db_path.exists():
-                    with open(db_path) as f:
-                        cluster_data = json.load(f)
-                    break
-
-            if cluster_data and cluster_data.get("clusters"):
-                active_clusters = {
-                    cluster["name"]
-                    for cluster in cluster_data.get("clusters", {}).values()
-                    if cluster.get("active", True)
-                }
-                # Only filter if we have active clusters defined
-                if active_clusters:
-                    return [hostname for hostname in self.hosts if hostname in active_clusters]
-        except Exception as e:
-            logger.warning(f"Failed to filter by active clusters: {e}")
-
-        # If cluster DB not available, return all hosts
-        return list(self.hosts.keys())
+        """Hostnames with data, limited to the active clusters when an active-cluster source was given."""
+        active = self._active_clusters() if self._active_clusters else None
+        if active is None:
+            return list(self.hosts.keys())
+        return [hostname for hostname in self.hosts if hostname in active]
 
     def load_data(self) -> None:
         """Load metadata for all hosts.

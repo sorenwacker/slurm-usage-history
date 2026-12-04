@@ -55,6 +55,10 @@ DATA_PATH=/data/slurm-usage-history
 # Set it to a path outside the checkout in production; the app writes to this file.
 CLUSTER_CONFIG_PATH=/data/slurm-usage-history/clusters.yaml
 
+# Cluster database: hashes of each cluster's API and deploy keys, submission statistics,
+# and the admin email list set in the admin panel. Default: data/clusters.json in the checkout.
+CLUSTER_DB_PATH=/data/slurm-usage-history/clusters.json
+
 # CORS origins (comma-separated)
 CORS_ORIGINS=https://dashboard.daic.tudelft.nl,https://dashboard2.example.com
 
@@ -69,6 +73,10 @@ DUCKDB_HOME=/opt/slurm-usage-history/.duckdb
 ```
 
 ---
+
+### Cluster database
+
+`CLUSTER_DB_PATH` holds the hashes of every cluster's API key and deploy key, submission statistics, and the admin email list set in the admin panel. Losing it invalidates every agent's API key, so keep it on persistent, backed-up storage; with Docker it must be on the `/data` volume. The dashboard writes it to a temporary file in the same directory and renames that over the old file, so a crash leaves either the old or the new version, and the file is created with mode `0600`. All worker processes take a lock on `<CLUSTER_DB_PATH>.lock` before changing it. A file that exists but cannot be parsed stops the dashboard at startup with an error naming the file; it is never treated as empty. Restore it from backup.
 
 ## 2. Cluster-specific Configuration (clusters.yaml)
 

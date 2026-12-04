@@ -71,18 +71,14 @@ def test_deploy_key_status_reports_a_hashed_key_as_valid(tmp_path, monkeypatch):
     assert status["is_valid"] is True
 
 
-def test_application_startup_hashes_plaintext_deploy_keys(tmp_path, monkeypatch):
+def test_application_startup_hashes_plaintext_deploy_keys(isolated_cluster_db, monkeypatch):
     # The docs promise the migration at startup, not at the first admin or agent request
     from backend.app import datastore_singleton, main
-    from backend.app.db import clusters
 
-    monkeypatch.chdir(tmp_path)
-    path = tmp_path / "data" / "clusters.json"
-    path.parent.mkdir()
+    path = isolated_cluster_db
     path.write_text(
         json.dumps({"clusters": {"id1": {"id": "id1", "name": "A", "deploy_key": "deploy_legacy"}}, "stats": {}})
     )
-    monkeypatch.setattr(clusters, "_cluster_db", None)
     monkeypatch.setattr(datastore_singleton, "get_datastore", _NoData)
 
     async def start_and_stop():

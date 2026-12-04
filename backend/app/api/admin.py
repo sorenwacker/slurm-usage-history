@@ -450,23 +450,7 @@ async def get_admin_emails(_admin: str = Depends(get_current_admin)):
     Reads from database first, falls back to environment variables.
     Requires admin authentication.
     """
-    import json
-    from pathlib import Path
-
-    admin_emails = []
-    superadmin_emails = []
-
-    # Try reading from database first
-    db_path = Path("data/clusters.json")
-    if db_path.exists():
-        try:
-            with open(db_path) as f:
-                data = json.load(f)
-            if "admin_users" in data:
-                admin_emails = data["admin_users"].get("admin_emails", [])
-                superadmin_emails = data["admin_users"].get("superadmin_emails", [])
-        except Exception:
-            logger.warning(f"Could not read admin users from {db_path}; using environment variables", exc_info=True)
+    admin_emails, superadmin_emails = get_cluster_db().get_admin_emails()
 
     # Fall back to environment variables if database doesn't have them
     if not admin_emails and not superadmin_emails:
@@ -568,44 +552,7 @@ async def update_admin_emails(
     Stores admin emails in the database.
     Requires admin authentication.
     """
-    import json
-    from pathlib import Path
-
-    # Use cluster database file for admin emails
-    db_path = Path("data/clusters.json")
-    if not db_path.exists():
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Database file not found",
-        )
-
-    # Read current database
-    try:
-        with open(db_path) as f:
-            data = json.load(f)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to read database: {e!s}",
-        ) from e
-
-    # Ensure admin_users section exists
-    if "admin_users" not in data:
-        data["admin_users"] = {}
-
-    # Update admin emails
-    data["admin_users"]["admin_emails"] = admin_emails
-    data["admin_users"]["superadmin_emails"] = superadmin_emails
-
-    # Write back to database
-    try:
-        with open(db_path, "w") as f:
-            json.dump(data, f, indent=2)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to write database: {e!s}",
-        ) from e
+    get_cluster_db().set_admin_emails(admin_emails, superadmin_emails)
 
     logger.info(f"Admin emails updated by {admin}: {len(admin_emails)} admins, {len(superadmin_emails)} superadmins")
 
