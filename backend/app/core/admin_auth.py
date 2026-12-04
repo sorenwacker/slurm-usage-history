@@ -9,6 +9,7 @@ import jwt
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from ..models.admin_models import AdminRole
 from .config import get_settings
 
 settings = get_settings()
@@ -62,7 +63,7 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
 
 
 def verify_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> str:
-    """Verify JWT token and return username."""
+    """Verify JWT token and return its subject, if the subject is still on an admin list."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -73,22 +74,24 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Security(security))
         token = credentials.credentials
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
-        if not isinstance(username, str) or not is_configured_admin(username):
+        if not isinstance(username, str) or admin_role(username) is None:
             raise credentials_exception
         return username
     except jwt.PyJWTError as e:
         raise credentials_exception from e
 
 
-def is_configured_admin(subject: str) -> bool:
-    """Whether a token subject names a password admin or an admin email."""
-    return subject in settings.get_admin_users() or settings.is_admin_email(subject)
+def admin_role(subject: str) -> AdminRole | None:
+    """The current role of a token subject: password admins are superadmins, emails have their listed role."""
+    current = get_settings()
+    if subject in current.get_admin_users():
+        return AdminRole.SUPERADMIN
+    return current.get_email_role(subject)
 
 
 def authenticate_admin(username: str, password: str) -> str | None:
     """Authenticate admin user and return username if valid."""
-    # Get admin credentials from settings
-    admin_users = settings.get_admin_users()
+    admin_users = get_settings().get_admin_users()
 
     if username not in admin_users:
         return None
@@ -105,6 +108,14 @@ def generate_api_key() -> str:
     return secrets.token_urlsafe(32)
 
 
-async def get_current_admin(username: str = Depends(verify_token)) -> str:
-    """Dependency to get current authenticated admin."""
-    return username
+async def get_current_superadmin(subject: str = Depends(verify_token)) -> str:
+    """The token subject, if it holds the superadmin role now; every admin panel route depends on this.
+
+    Raises:
+        HTTPException: 403 for a subject whose role is admin
+    """
+    if admin_role(subject) is not AdminRole.SUPERADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="The admin panel requires the superadmin role"
+        )
+    return subject

@@ -37,10 +37,19 @@ ADMIN_EMAILS=user1@example.com,user2@example.com
 SUPERADMIN_EMAILS=admin@example.com
 ```
 
-**Permissions:**
-- **Admin** (via SAML): Can manage clusters, view all data, generate reports
-- **Superadmin** (via SAML): Full access including cluster creation/deletion, API key rotation
-- **Password-based admin**: Fallback access when SAML is unavailable
+#### Roles and access
+
+| Role | Who has it | Dashboard and reports | Per-user data | Admin panel |
+|------|------------|-----------------------|---------------|-------------|
+| User | Anyone who logs in through SAML | Yes | No | No |
+| Admin | `ADMIN_EMAILS` entries with `:admin` or no role; "admin" in the admin panel's email list | Yes | Yes | No |
+| Superadmin | `SUPERADMIN_EMAILS`, `ADMIN_EMAILS` entries with `:superadmin`, "superadmin" in the email list, and every password admin from `ADMIN_USERS` | Yes | Yes | Yes |
+
+**Per-user data** is anything that names a SLURM user: the username list of each cluster, the Users filter, colour by User, and the `User` column of `/api/dashboard/filter`. Users see counts, such as the number of active users, but no names. The API enforces this, not only the interface: for a user, `/api/dashboard/metadata` returns no usernames, `/api/dashboard/filter` returns rows without the `User` column, and a chart or filter request that filters by user or colours by User is refused with 403.
+
+**The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from the list loses access at once, not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
+
+When `ENABLE_SAML` is not `true`, every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
 
 ### Other Dashboard Settings
 

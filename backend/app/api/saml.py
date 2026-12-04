@@ -15,6 +15,7 @@ from ..core.saml_auth import (
     saml_admin_identity,
     saml_email,
 )
+from ..models.admin_models import AdminRole
 
 router = APIRouter()
 
@@ -362,7 +363,8 @@ async def get_current_user_info(
                    Only works when SAML is disabled (dev mode).
 
     Returns:
-        User information with role (admin/user)
+        User information. ``is_admin`` grants per-user data; ``role`` is "admin", "superadmin" or None,
+        and only a superadmin may open the admin panel
     """
     from ..core.config import get_settings
 
@@ -370,12 +372,16 @@ async def get_current_user_info(
 
     admin_identity = saml_admin_identity(current_user, settings.is_admin_email)
 
+    role = settings.get_email_role(admin_identity) if admin_identity else None
     # In dev mode (SAML disabled), the dev_admin parameter decides; it only affects the UI
-    is_admin = dev_admin if not is_saml_enabled() and dev_admin is not None else admin_identity is not None
+    if not is_saml_enabled() and dev_admin is not None:
+        role = AdminRole.SUPERADMIN if dev_admin else None
+    is_admin = role is not None
 
     return {
         "username": current_user.get("username"),
         "email": admin_identity or saml_email(current_user),
         "is_admin": is_admin,
+        "role": role,
         "attributes": current_user.get("attributes", {}),
     }

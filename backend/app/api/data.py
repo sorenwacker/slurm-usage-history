@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from slurm_usage_history.history_files import HistoryFileError, merge_into_year_file
 
-from ..core.admin_auth import get_current_admin
+from ..core.admin_auth import get_current_superadmin
 from ..core.auth import LEGACY_KEY_CLUSTER, verify_api_key
 from ..core.config import get_settings
 from ..core.safe_paths import path_within, single_path_component
@@ -133,7 +133,7 @@ async def ingest_data(
 
 @router.post("/reload")
 async def reload_datastore(
-    admin: dict = Depends(get_current_admin),
+    admin: str = Depends(get_current_superadmin),
 ) -> dict:
     """Manually trigger datastore reload.
 

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminClient } from '../api/adminClient';
 import { authApi } from '../api/client';
+import { canOpenAdminPanel } from '../utils/roles';
 import './admin.css';
 
 export function AdminLogin() {
@@ -17,8 +18,8 @@ export function AdminLogin() {
     const checkSamlAuth = async () => {
       try {
         const userInfo = await authApi.getCurrentUser();
-        if (userInfo.is_admin) {
-          // User is SAML-authenticated and is an admin
+        if (canOpenAdminPanel(userInfo)) {
+          // User is SAML-authenticated and is a superadmin
           // Get admin token automatically
           const response = await fetch(
             `${import.meta.env.VITE_API_URL || 'http://localhost:8100'}/api/admin/saml-token`,

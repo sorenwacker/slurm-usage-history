@@ -1,6 +1,7 @@
 import React from 'react';
 import type { UserInfo } from '../api/client';
 import useDarkMode from '../hooks/useDarkMode';
+import { canOpenAdminPanel } from '../utils/roles';
 
 interface HeaderProps {
   activeTab?: 'overview' | 'reports';
@@ -63,7 +64,7 @@ const Header: React.FC<HeaderProps> = ({ activeTab = 'overview', onTabChange, us
                 <span className="header-user-label">User</span>
                 <span>{userInfo.username || userInfo.email}</span>
               </div>
-              {userInfo.is_admin && (
+              {canOpenAdminPanel(userInfo) && (
                 <a href="/admin/login" className="nav-admin">
                   Admin
                 </a>

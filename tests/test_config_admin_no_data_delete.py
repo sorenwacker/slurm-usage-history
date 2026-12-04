@@ -2,7 +2,7 @@
 
 import pytest
 from backend.app.api import config_admin
-from backend.app.core.admin_auth import get_current_admin
+from backend.app.core.admin_auth import get_current_superadmin
 from backend.app.core.config import get_settings
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -41,7 +41,7 @@ def client(monkeypatch):
     monkeypatch.setattr(singleton, "get_datastore", _IdleDatastore)
     app = FastAPI()
     app.include_router(config_admin.router, prefix="/api/admin")
-    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    app.dependency_overrides[get_current_superadmin] = lambda: "admin"
     return TestClient(app)
 
 

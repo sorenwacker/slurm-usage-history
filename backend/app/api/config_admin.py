@@ -7,7 +7,7 @@ import yaml
 from fastapi import APIRouter, Depends, HTTPException
 
 from ..config import get_cluster_config, reload_cluster_config
-from ..core.admin_auth import get_current_admin
+from ..core.admin_auth import get_current_superadmin
 
 router = APIRouter()
 
@@ -19,7 +19,7 @@ def get_config_path() -> Path:
 
 
 @router.get("/config")
-async def get_configuration(_admin: str = Depends(get_current_admin)):
+async def get_configuration(_admin: str = Depends(get_current_superadmin)):
     """Get current cluster configuration.
 
     Returns the complete YAML configuration including all clusters,
@@ -37,7 +37,7 @@ async def get_configuration(_admin: str = Depends(get_current_admin)):
 
 
 @router.get("/config/{cluster_name}")
-async def get_cluster_configuration(cluster_name: str, _admin: str = Depends(get_current_admin)):
+async def get_cluster_configuration(cluster_name: str, _admin: str = Depends(get_current_superadmin)):
     """Get configuration for a specific cluster.
 
     Args:
@@ -61,7 +61,7 @@ async def get_cluster_configuration(cluster_name: str, _admin: str = Depends(get
 
 
 @router.post("/config/reload")
-async def reload_configuration(_admin: str = Depends(get_current_admin)):
+async def reload_configuration(_admin: str = Depends(get_current_superadmin)):
     """Reload configuration from file.
 
     Useful after manual edits to the YAML file.
@@ -83,7 +83,7 @@ async def reload_configuration(_admin: str = Depends(get_current_admin)):
 
 
 @router.put("/config")
-async def update_configuration(config_data: dict[str, Any], _admin: str = Depends(get_current_admin)):
+async def update_configuration(config_data: dict[str, Any], _admin: str = Depends(get_current_superadmin)):
     """Update the entire cluster configuration.
 
     This endpoint allows you to update the complete YAML configuration.
@@ -137,7 +137,7 @@ async def update_configuration(config_data: dict[str, Any], _admin: str = Depend
 
 
 @router.post("/generate-demo-cluster")
-async def generate_demo_cluster(_admin: str = Depends(get_current_admin)):
+async def generate_demo_cluster(_admin: str = Depends(get_current_superadmin)):
     """Generate a demo cluster with 2 years of synthetic data.
 
     Creates a DemoCluster with:
@@ -346,7 +346,7 @@ async def generate_demo_cluster(_admin: str = Depends(get_current_admin)):
 
 
 @router.post("/config/{cluster_name}/cleanup-invalid-nodes")
-async def cleanup_invalid_nodes(cluster_name: str, _admin: str = Depends(get_current_admin)):
+async def cleanup_invalid_nodes(cluster_name: str, _admin: str = Depends(get_current_superadmin)):
     """Clean up invalid nodes from cluster configuration.
 
     Removes nodes that are just numbers, ranges, or contain brackets (malformed SLURM notation).
@@ -426,7 +426,7 @@ async def cleanup_invalid_nodes(cluster_name: str, _admin: str = Depends(get_cur
 
 @router.put("/config/{cluster_name}")
 async def update_cluster_configuration(
-    cluster_name: str, cluster_data: dict[str, Any], _admin: str = Depends(get_current_admin)
+    cluster_name: str, cluster_data: dict[str, Any], _admin: str = Depends(get_current_superadmin)
 ):
     """Update configuration for a specific cluster.
 

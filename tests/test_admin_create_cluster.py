@@ -2,7 +2,7 @@
 
 import pytest
 from backend.app.api import admin as admin_api
-from backend.app.core.admin_auth import get_current_admin
+from backend.app.core.admin_auth import get_current_superadmin
 from backend.app.db.clusters import ClusterDB
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -15,7 +15,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(admin_api, "find_existing_data_directory", lambda _name: None)
     app = FastAPI()
     app.include_router(admin_api.router, prefix="/api/admin")
-    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    app.dependency_overrides[get_current_superadmin] = lambda: "admin"
     return TestClient(app), db
 
 
