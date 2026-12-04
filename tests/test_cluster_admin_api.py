@@ -3,7 +3,7 @@
 import pytest
 import yaml
 from backend.app.api import cluster_admin
-from backend.app.core.admin_auth import get_current_admin
+from backend.app.core.admin_auth import get_current_superadmin
 from backend.app.db.clusters import ClusterDB
 from backend.app.services.cluster_config_store import ClusterConfigStore
 from fastapi import FastAPI
@@ -52,7 +52,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(cluster_admin, "reload_cluster_config", lambda: reloads.append(True))
     app = FastAPI()
     app.include_router(cluster_admin.router, prefix="/api/admin")
-    app.dependency_overrides[get_current_admin] = lambda: "admin"
+    app.dependency_overrides[get_current_superadmin] = lambda: "admin"
     return TestClient(app), config_path, db, record, reloads
 
 

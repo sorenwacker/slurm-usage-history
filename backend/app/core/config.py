@@ -127,7 +127,7 @@ class Settings(BaseSettings):
         email_roles = self.get_admin_email_roles()
         return email.lower() in email_roles
 
-    def get_email_role(self, email: str) -> str | None:
+    def get_email_role(self, email: str) -> AdminRole | None:
         """Get the role for a given email address."""
         if not email:
             return None

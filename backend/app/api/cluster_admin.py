@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from ..config import get_cluster_config, reload_cluster_config
-from ..core.admin_auth import get_current_admin
+from ..core.admin_auth import get_current_superadmin
 from ..datastore_singleton import get_datastore
 from ..db.clusters import get_cluster_db
 from ..models.admin_models import (
@@ -72,7 +72,7 @@ def _data_status(cluster_name: str) -> dict[str, Any]:
 
 
 @router.get("/status")
-async def cluster_status(cluster_name: str, _admin: str = Depends(get_current_admin)) -> dict[str, Any]:
+async def cluster_status(cluster_name: str, _admin: str = Depends(get_current_superadmin)) -> dict[str, Any]:
     """Sync and data status of one cluster, plus whether it has a configuration entry."""
     record = get_cluster_db().get_cluster_by_name(cluster_name)
     entry = get_store().get_cluster(cluster_name)
@@ -109,7 +109,7 @@ async def cluster_status(cluster_name: str, _admin: str = Depends(get_current_ad
 
 @router.patch("/identity")
 async def update_identity(
-    cluster_name: str, request: ClusterIdentityUpdate, _admin: str = Depends(get_current_admin)
+    cluster_name: str, request: ClusterIdentityUpdate, _admin: str = Depends(get_current_superadmin)
 ) -> dict[str, Any]:
     """Update display name, description and metadata.
 
@@ -154,7 +154,7 @@ async def update_identity(
 
 @router.patch("/nodes/{node_name}")
 async def update_node_label(
-    cluster_name: str, node_name: str, request: NodeLabelUpdate, _admin: str = Depends(get_current_admin)
+    cluster_name: str, node_name: str, request: NodeLabelUpdate, _admin: str = Depends(get_current_superadmin)
 ) -> dict[str, Any]:
     """Update a node's synonyms, description or type. Hardware is owned by the agent sync."""
     return _update_entry(cluster_name, "node_labels", node_name, request.model_dump(exclude_none=True))
@@ -162,7 +162,7 @@ async def update_node_label(
 
 @router.patch("/partitions/{partition_name}")
 async def update_partition_label(
-    cluster_name: str, partition_name: str, request: PartitionLabelUpdate, _admin: str = Depends(get_current_admin)
+    cluster_name: str, partition_name: str, request: PartitionLabelUpdate, _admin: str = Depends(get_current_superadmin)
 ) -> dict[str, Any]:
     """Update a partition's display name or description."""
     return _update_entry(cluster_name, "partition_labels", partition_name, request.model_dump(exclude_none=True))
@@ -170,13 +170,13 @@ async def update_partition_label(
 
 @router.patch("/accounts/{account_name}")
 async def update_account_label(
-    cluster_name: str, account_name: str, request: AccountLabelUpdate, _admin: str = Depends(get_current_admin)
+    cluster_name: str, account_name: str, request: AccountLabelUpdate, _admin: str = Depends(get_current_superadmin)
 ) -> dict[str, Any]:
     """Update an account's display name, short name, faculty or department."""
     return _update_entry(cluster_name, "account_labels", account_name, request.model_dump(exclude_none=True))
 
 
 @router.get("/config")
-async def cluster_config_entry(cluster_name: str, _admin: str = Depends(get_current_admin)) -> dict[str, Any]:
+async def cluster_config_entry(cluster_name: str, _admin: str = Depends(get_current_superadmin)) -> dict[str, Any]:
     """The cluster's full entry in clusters.yaml."""
     return _cluster_entry(cluster_name)

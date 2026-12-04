@@ -12,7 +12,7 @@ from ..core.admin_auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     authenticate_admin,
     create_access_token,
-    get_current_admin,
+    get_current_superadmin,
 )
 from ..core.config import get_settings
 from ..db.clusters import get_cluster_db
@@ -143,10 +143,9 @@ async def admin_login(request: AdminLoginRequest):
 
 @router.get("/saml-token", response_model=AdminLoginResponse)
 async def get_admin_token_from_saml(request: Request):
-    """Get admin token for SAML-authenticated users.
+    """Issue an admin panel token to a SAML user who holds the superadmin role.
 
-    Checks if the user is authenticated via SAML and has admin privileges,
-    then issues an admin JWT token.
+    Admins without the superadmin role are refused: the admin panel is for superadmins only.
 
     Note: This endpoint uses cookie-based SAML authentication, not Bearer token.
     """
@@ -172,6 +171,11 @@ async def get_admin_token_from_saml(request: Request):
             status_code=status.HTTP_403_FORBIDDEN,
             detail="User does not have admin privileges",
         )
+    if get_settings().get_email_role(email) is not AdminRole.SUPERADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="The admin panel requires the superadmin role",
+        )
 
     # The subject is the admin email so that verify_token can check it against the admin lists
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
@@ -187,7 +191,7 @@ async def get_admin_token_from_saml(request: Request):
 
 
 @router.get("/clusters", response_model=ClusterListResponse)
-async def list_clusters(_admin: str = Depends(get_current_admin)):
+async def list_clusters(_admin: str = Depends(get_current_superadmin)):
     """List all clusters.
 
     Requires admin authentication.
@@ -224,7 +228,7 @@ async def list_clusters(_admin: str = Depends(get_current_admin)):
 @router.post("/clusters", response_model=ClusterResponse, status_code=status.HTTP_201_CREATED)
 async def create_cluster(
     request: ClusterCreate,
-    _admin: str = Depends(get_current_admin),
+    _admin: str = Depends(get_current_superadmin),
 ):
     """Create a new cluster and generate API key.
 
@@ -309,7 +313,7 @@ async def create_cluster(
 @router.get("/clusters/{cluster_id}", response_model=ClusterResponse)
 async def get_cluster(
     cluster_id: str,
-    _admin: str = Depends(get_current_admin),
+    _admin: str = Depends(get_current_superadmin),
 ):
     """Get cluster details by ID.
 
@@ -350,7 +354,7 @@ async def get_cluster(
 async def update_cluster(
     cluster_id: str,
     request: ClusterUpdate,
-    _admin: str = Depends(get_current_admin),
+    _admin: str = Depends(get_current_superadmin),
 ):
     """Update cluster information.
 
@@ -397,7 +401,7 @@ async def update_cluster(
 @router.delete("/clusters/{cluster_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_cluster(
     cluster_id: str,
-    _admin: str = Depends(get_current_admin),
+    _admin: str = Depends(get_current_superadmin),
 ):
     """Delete a cluster.
 
@@ -419,7 +423,7 @@ async def delete_cluster(
 @router.post("/clusters/rotate-key", response_model=APIKeyRotateResponse)
 async def rotate_api_key(
     request: APIKeyRotateRequest,
-    _admin: str = Depends(get_current_admin),
+    _admin: str = Depends(get_current_superadmin),
 ):
     """Rotate API key for a cluster.
 
@@ -444,7 +448,7 @@ async def rotate_api_key(
 
 
 @router.get("/admin-emails")
-async def get_admin_emails(_admin: str = Depends(get_current_admin)):
+async def get_admin_emails(_admin: str = Depends(get_current_superadmin)):
     """Get current admin and superadmin email lists.
 
     Reads from database first, falls back to environment variables.
@@ -467,7 +471,7 @@ async def get_admin_emails(_admin: str = Depends(get_current_admin)):
 
 
 @router.post("/clusters/{cluster_id}/deploy-key")
-async def generate_deploy_key(cluster_id: str, admin: str = Depends(get_current_admin)):
+async def generate_deploy_key(cluster_id: str, admin: str = Depends(get_current_superadmin)):
     """Generate a one-time deployment key for a cluster.
 
     The deploy key can be used once to fetch the actual API key.
@@ -494,7 +498,7 @@ async def generate_deploy_key(cluster_id: str, admin: str = Depends(get_current_
 
 
 @router.get("/clusters/{cluster_id}/deploy-key-status")
-async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_current_admin)):
+async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_current_superadmin)):
     """Get the status of the deploy key for a cluster.
 
     Returns information about whether the key was used, when, from what IP, and expiration.
@@ -545,7 +549,7 @@ async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_curre
 async def update_admin_emails(
     admin_emails: list[str],
     superadmin_emails: list[str],
-    admin: str = Depends(get_current_admin),
+    admin: str = Depends(get_current_superadmin),
 ):
     """Update admin and superadmin email lists.
 

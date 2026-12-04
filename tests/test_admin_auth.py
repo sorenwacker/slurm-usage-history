@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 import jwt
 import pytest
 from backend.app.core import admin_auth
+from backend.app.core.config import get_settings
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
 
@@ -23,9 +24,10 @@ def forged(sub: str, key: str) -> str:
 @pytest.fixture
 def admin_config(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # keep the checkout's data/clusters.json out of the admin email lookup
-    monkeypatch.setattr(admin_auth.settings, "admin_users", "alice:$2b$12$notahashbutnotneededhere")
-    monkeypatch.setattr(admin_auth.settings, "admin_emails", "")
-    monkeypatch.setattr(admin_auth.settings, "superadmin_emails", "boss@example.com")
+    settings = get_settings()  # the role is looked up in the current settings on every request
+    monkeypatch.setattr(settings, "admin_users", "alice:$2b$12$notahashbutnotneededhere")
+    monkeypatch.setattr(settings, "admin_emails", "")
+    monkeypatch.setattr(settings, "superadmin_emails", "boss@example.com")
     # A deployment that left the placeholder in place must not sign with it
     monkeypatch.setattr(admin_auth, "SECRET_KEY", admin_auth.resolve_signing_key(PLACEHOLDER))
 
