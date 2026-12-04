@@ -17,11 +17,11 @@ Web dashboard for SLURM cluster usage analytics powered by DuckDB. It answers wh
 Try the dashboard with synthetic demo data in 3 steps:
 
 ```bash
-# 1. Start the dashboard
-docker-compose up -d
+# 1. Start the dashboard without login (development: every page is public)
+#    and with a password admin; create the hash with backend/create_admin.py
+ENVIRONMENT=development ADMIN_USERS='admin:<bcrypt hash>' docker-compose up -d
 
-# 2. Open http://localhost:3100/admin/clusters
-#    Login: admin / admin (default credentials)
+# 2. Open http://localhost:3100/admin/clusters and log in as that admin
 
 # 3. Click "Create Demo" button to generate 2 years of synthetic data
 ```
@@ -126,9 +126,9 @@ python scripts/generate_test_cluster_data.py \
 Use Docker Compose for local development with hot-reload:
 
 ```bash
-# Build and start containers
+# Build and start containers; without ENVIRONMENT=development the backend requires SAML
 docker-compose build
-docker-compose up -d
+ENVIRONMENT=development docker-compose up -d
 
 # View logs
 docker-compose logs -f backend

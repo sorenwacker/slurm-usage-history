@@ -13,19 +13,20 @@ The dashboard supports SAML 2.0 single sign-on (SSO) authentication, allowing in
 
     - **HTTPS is mandatory** - HTTP connections will be rejected
     - **Secure cookies** - Session cookies use `SameSite=Lax` and `Secure` flags
-    - **Environment variable required** - `ENVIRONMENT=production` must be set
+    - **Production rules by default** - they apply unless `ENVIRONMENT` is `development` or `dev`; see [Environment Configuration](#environment-configuration)
     - **Strict response validation** - with `ENVIRONMENT=production` the SAML endpoints refuse to work unless `settings.json` has `"strict": true` and `"debug": false`. Without `strict`, python3-saml does not check audience, destination, issuer or expiry, so an assertion issued to another service, or an expired one, would be accepted
     - **SP-initiated login only** - a SAML response is accepted only as the answer to a login started at `/saml/login` in the same browser. `/saml/login` sets a signed `saml_request` cookie (10 minutes, `SameSite=None; Secure`) holding the AuthnRequest ID; the ACS requires the response's `InResponseTo` to match it. Unsolicited (IdP-initiated) responses and replayed responses are rejected
 
 ## Environment Configuration
 
-The application uses the `ENVIRONMENT` variable to determine security settings:
+`ENVIRONMENT` decides whether production rules apply. They apply to every value except `development` and `dev`, including `production`, `staging`, an unset variable and a misspelt one.
 
-| Environment | HTTPS Required | Cookie Settings | Use Case |
-|-------------|---------------|-----------------|----------|
-| `production` | ✅ Yes | `SameSite=Lax`, `Secure=True` | Production deployments |
-| `development` | ❌ No | `SameSite=None`, `Secure=False` | Local development |
-| `staging` | ⚠️ Recommended | Follows production rules | Pre-production testing |
+| `ENVIRONMENT` | Without `ENABLE_SAML=true` | SAML login over HTTP | `saml/settings.json` |
+|---------------|----------------------------|----------------------|----------------------|
+| `development`, `dev` | Starts; every visitor is anonymous and sees per-user data | Accepted | Not checked |
+| Any other value | Refuses to start | Refused | Must have `"strict": true` and `"debug": false` |
+
+Use `development` only on a machine nobody else can reach. The session cookie is `SameSite=Lax` in every environment and carries `Secure` when the login request arrived over HTTPS.
 
 ### Production Environment Variables
 
@@ -203,7 +204,7 @@ Register your Service Provider with the IdP:
 
 #### "SAML authentication requires HTTPS in production environments"
 
-**Cause**: Application is accessed via HTTP with `ENVIRONMENT=production`
+**Cause**: Application is accessed via HTTP while production rules apply
 
 **Solution**:
 - Configure HTTPS reverse proxy

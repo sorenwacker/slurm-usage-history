@@ -49,7 +49,7 @@ SUPERADMIN_EMAILS=admin@example.com
 
 **The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from the list loses access at once, not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
 
-When `ENABLE_SAML` is not `true`, every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
+When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONMENT=development` (see [Environment Configuration](../deployment/saml-setup.md#environment-configuration)), every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
 
 ### Other Dashboard Settings
 
