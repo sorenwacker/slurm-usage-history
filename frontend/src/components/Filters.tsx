@@ -468,7 +468,7 @@ const Filters: React.FC<FiltersProps> = ({
         />
       )}
 
-      {selectedHostname && metadata?.users[selectedHostname] && (
+      {isAdmin && selectedHostname && metadata?.users[selectedHostname] && (
         <SearchableCheckboxList
           label="Users"
           items={metadata.users[selectedHostname]}

@@ -52,6 +52,7 @@ export interface UserInfo {
   username: string;
   email: string | null;
   is_admin: boolean;
+  role: 'admin' | 'superadmin' | null;
   attributes: Record<string, unknown>;
 }
 

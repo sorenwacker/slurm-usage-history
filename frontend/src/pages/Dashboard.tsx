@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi, reportsApi, authApi } from '../api/client';
 import Header from '../components/Header';
+import { canSeeUserData } from '../utils/roles';
 import Footer from '../components/Footer';
 import Filters from '../components/Filters';
 import StatsCards from '../components/StatsCards';
@@ -195,7 +196,7 @@ const Dashboard: React.FC = () => {
               setColorBy={overviewActions.setColorBy}
               accountSegments={overviewState.accountSegments}
               setAccountSegments={overviewActions.setAccountSegments}
-              isAdmin={userInfo?.is_admin ?? false}
+              isAdmin={canSeeUserData(userInfo)}
               periodType={overviewState.periodType}
               setPeriodType={overviewActions.setPeriodType}
               currentPeriodType={actualPeriodType}
