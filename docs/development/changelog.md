@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- `scripts/consolidate_data.py`. It consolidated `weekly-data/` files, a layout ingest no longer writes; on the production host its cron job never ran. It also deleted source files it had failed to read and overwrote an unreadable yearly file
+
 ### Fixed
 - An upload no longer overwrites a yearly history file that cannot be read; it fails and leaves the file unchanged. Before, a read error replaced the year's history with the uploaded jobs. Yearly files are written beside the old file and renamed over it, under a lock per cluster directory, so concurrent uploads lose no jobs
 - A `clusters.json` that cannot be parsed stops the dashboard at startup instead of being read as empty, which made the next write erase every cluster, key hash and the admin list. Writes go through a temporary file renamed over the old one, with mode `0600`, under a lock shared by all worker processes; the admin email list is written the same way
