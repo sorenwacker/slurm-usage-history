@@ -267,21 +267,20 @@ sudo systemctl restart slurm-dashboard-backend
 
 ## Data Directory Structure
 
-The dashboard expects data in this format:
+Job history lives under `DATA_PATH`, one directory per cluster and one parquet file per submit year:
 
 ```
-/data/slurm-usage/
+<DATA_PATH>/
 ├── CLUSTER1/
-│   └── weekly-data/
-│       ├── 2024-W01.parquet
-│       ├── 2024-W02.parquet
-│       └── ...
-├── CLUSTER2/
-│   └── weekly-data/
-│       └── ...
+│   └── data/
+│       ├── jobs_2025.parquet
+│       └── jobs_2026.parquet
+└── CLUSTER2/
+    └── data/
+        └── jobs_2026.parquet
 ```
 
-Written by the dashboard when agents upload data through the API.
+The dashboard writes these files when agents upload data. Each upload is merged into the file of each job's submit year, and a job already stored is replaced by its newer record. The new file is written beside the old one and renamed over it, under a lock per cluster directory. If an existing yearly file cannot be read, the upload fails with an error and the file is left unchanged. The dashboard still reads clusters stored in the older `weekly-data/` layout.
 
 ## Configuration
 

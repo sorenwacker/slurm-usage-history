@@ -5,6 +5,8 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 
+from slurm_usage_history.history_files import HistoryFileError, merge_into_year_file
+
 from ..core.admin_auth import get_current_admin
 from ..core.auth import LEGACY_KEY_CLUSTER, verify_api_key
 from ..core.config import get_settings
@@ -84,39 +86,17 @@ async def ingest_data(
         if "Start" in df.columns and "End" in df.columns:
             df["ElapsedHours"] = (df["End"] - df["Start"]).dt.total_seconds() / 3600.0
 
-        # Group by year and append to yearly files (instead of creating timestamped files)
+        # One file per year; jobs already stored are replaced by the newer record
         years = df["SubmitYear"].unique() if "SubmitYear" in df.columns else []
-        jobs_saved = 0
-
         for year in sorted(years):
-            year_df = df[df["SubmitYear"] == year].copy()
             year_file = data_dir / f"jobs_{year}.parquet"
-
-            # Load existing file if it exists
-            if year_file.exists():
-                try:
-                    existing_df = pd.read_parquet(year_file)
-                    logger.info(f"Appending {len(year_df)} jobs to existing {year} file with {len(existing_df)} jobs")
-
-                    # Concatenate
-                    combined_df = pd.concat([existing_df, year_df], ignore_index=True)
-
-                    # Deduplicate by JobID (keep latest)
-                    if "JobID" in combined_df.columns:
-                        before = len(combined_df)
-                        combined_df = combined_df.drop_duplicates(subset=["JobID"], keep="last")
-                        logger.info(f"Deduplicated {before - len(combined_df)} duplicate jobs")
-
-                    year_df = combined_df
-                except Exception as e:
-                    logger.warning(f"Failed to load existing {year} file, will overwrite: {e}")
-            else:
-                logger.info(f"Creating new {year} file with {len(year_df)} jobs")
-
-            # Save yearly file
-            year_df.to_parquet(year_file, index=False, engine="pyarrow")
-            jobs_saved += len(year_df)
-            logger.info(f"Saved {len(year_df)} jobs to {year_file.name}")
+            try:
+                merged = merge_into_year_file(year_file, df[df["SubmitYear"] == year].copy())
+            except HistoryFileError as e:
+                # The stored history stays as it is; the agent sends the same window again on its next run
+                logger.error(str(e))
+                raise HTTPException(status_code=500, detail=f"Stored history for {year} cannot be read") from e
+            logger.info(f"{year_file.name} holds {len(merged)} jobs after merging {len(df[df['SubmitYear'] == year])}")
 
         # Update submission stats
         db = get_cluster_db()
@@ -140,6 +120,8 @@ async def ingest_data(
             hostname=cluster_name,
         )
 
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error ingesting data for {cluster_name}: {e}")
         logger.error(f"Traceback: {traceback.format_exc()}")

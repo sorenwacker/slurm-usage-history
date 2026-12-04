@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- An upload no longer overwrites a yearly history file that cannot be read; it fails and leaves the file unchanged. Before, a read error replaced the year's history with the uploaded jobs. Yearly files are written beside the old file and renamed over it, under a lock per cluster directory, so concurrent uploads lose no jobs
 - A `clusters.json` that cannot be parsed stops the dashboard at startup instead of being read as empty, which made the next write erase every cluster, key hash and the admin list. Writes go through a temporary file renamed over the old one, with mode `0600`, under a lock shared by all worker processes; the admin email list is written the same way
 - New setting `CLUSTER_DB_PATH`. The default is still `data/clusters.json` in the checkout, now independent of the working directory. Docker Compose sets it on the `/data` volume; before, the file lived in the container's writable layer and was lost when the container was recreated. To keep existing keys, copy `/app/data/clusters.json` from the old container to `./data/clusters.json` before recreating it
 - The DuckDB datastore receives the active clusters from the backend instead of searching four hard-coded locations for `clusters.json`
