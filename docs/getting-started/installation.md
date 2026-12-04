@@ -154,7 +154,10 @@ sudo tee /opt/slurm-dashboard/.env << EOF
 DATA_PATH=/data/slurm-usage
 API_PREFIX=/api
 AUTO_REFRESH_INTERVAL=600
-ENABLE_SAML=false
+# Required: the dashboard refuses to start without SAML; create the settings in step 3
+ENABLE_SAML=true
+SAML_SETTINGS_PATH=/opt/slurm-dashboard/saml/settings.json
+SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(64))")
 ADMIN_SECRET_KEY=$(python3 -c "import secrets; print(secrets.token_urlsafe(64))")
 EOF
 
@@ -185,10 +188,9 @@ RestartSec=10s
 WantedBy=multi-user.target
 EOF
 
-# Enable and start
+# Enable; start it once the SAML settings from step 3 exist
 sudo systemctl daemon-reload
 sudo systemctl enable slurm-dashboard-backend
-sudo systemctl start slurm-dashboard-backend
 ```
 
 #### 2. Nginx Reverse Proxy (Optional)
@@ -222,7 +224,7 @@ sudo systemctl reload nginx
 
 FastAPI serves both the frontend and API endpoints.
 
-#### 3. SAML Authentication (Optional)
+#### 3. SAML Authentication
 
 ```bash
 # Install python3-saml
@@ -257,12 +259,8 @@ sudo tee /opt/slurm-dashboard/saml/settings.json << EOF
 }
 EOF
 
-# Update .env
-echo "ENABLE_SAML=true" | sudo tee -a /opt/slurm-dashboard/.env
-echo "SAML_SETTINGS_PATH=/opt/slurm-dashboard/saml/settings.json" | sudo tee -a /opt/slurm-dashboard/.env
-
-# Restart backend
-sudo systemctl restart slurm-dashboard-backend
+# Start the backend
+sudo systemctl start slurm-dashboard-backend
 ```
 
 ## Data Directory Structure
@@ -297,8 +295,8 @@ ADMIN_SECRET_KEY=<random string; without it admin sessions end on every restart>
 API_PREFIX=/api
 AUTO_REFRESH_INTERVAL=600  # seconds
 
-# SAML (optional)
-ENABLE_SAML=false
+# SAML: required unless ENVIRONMENT=development, which makes every page public
+ENABLE_SAML=true
 SAML_SETTINGS_PATH=/path/to/saml/settings.json
 
 # CORS (optional)

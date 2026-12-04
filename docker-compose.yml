@@ -8,6 +8,9 @@ services:
       - 8100:8100
     environment:
       - API_KEYS=${API_KEYS}
+      # Production rules unless ENVIRONMENT=development; under them the backend requires ENABLE_SAML=true
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+      - ENABLE_SAML=${ENABLE_SAML:-false}
       - DATA_PATH=/data
       # Keep agent key hashes and the admin list on the volume; the container layer is lost on recreation
       - CLUSTER_DB_PATH=/data/clusters.json

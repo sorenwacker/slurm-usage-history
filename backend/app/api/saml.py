@@ -184,7 +184,7 @@ async def saml_acs(request: Request):
     settings = get_settings()
     is_https = request.url.scheme == "https"
 
-    if settings.is_production() and not is_https:
+    if settings.production_rules_apply() and not is_https:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="SAML authentication requires HTTPS in production environments",

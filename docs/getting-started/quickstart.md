@@ -117,7 +117,9 @@ AUTO_REFRESH_INTERVAL=600
 # Optional: CORS origins (comma-separated)
 CORS_ORIGINS=http://localhost:5173,http://localhost:8100
 
-# Optional: SAML authentication
+# Local trial without login: every page, including per-user data, is public.
+# Only on a machine nobody else can reach; any other ENVIRONMENT requires ENABLE_SAML=true.
+ENVIRONMENT=development
 ENABLE_SAML=false
 
 # Optional: Logging
@@ -241,8 +243,8 @@ API_PREFIX=/api
 AUTO_REFRESH_INTERVAL=600
 CORS_ORIGINS=http://localhost:5173,https://dashboard.example.com
 
-# SAML (optional)
-ENABLE_SAML=false
+# SAML: required unless ENVIRONMENT=development
+ENABLE_SAML=true
 SAML_SETTINGS_PATH=/etc/slurm-dashboard/saml.json
 ```
 

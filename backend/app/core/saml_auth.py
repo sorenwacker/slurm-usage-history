@@ -33,7 +33,7 @@ def load_saml_settings() -> dict:
     with open(saml_settings_path) as f:
         saml_settings = json.load(f)
 
-    if get_settings().is_production():
+    if get_settings().production_rules_apply():
         check_production_saml_settings(saml_settings)
 
     # Load certificates from files

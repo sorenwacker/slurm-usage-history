@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     """Application settings."""
 
     # Environment
-    environment: str = "production"  # production, development, or staging
+    environment: str = "production"  # anything but development/dev applies production rules
 
     # API Settings
     api_title: str = "Slurm Usage History API"
@@ -138,9 +138,9 @@ class Settings(BaseSettings):
         """Check if running in development mode."""
         return self.environment.lower() in ["development", "dev"]
 
-    def is_production(self) -> bool:
-        """Check if running in production mode."""
-        return self.environment.lower() in ["production", "prod"]
+    def production_rules_apply(self) -> bool:
+        """Whether production rules apply: for every ENVIRONMENT except development, so a typo fails closed."""
+        return not self.is_development()
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

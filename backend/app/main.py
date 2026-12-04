@@ -9,17 +9,36 @@ from fastapi.staticfiles import StaticFiles
 
 from .api import admin, agent, charts, cluster_admin, config_admin, dashboard, data, reports, saml
 from .core.config import get_settings
+from .core.saml_auth import is_saml_enabled
 from .db.clusters import get_cluster_db
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
 
 
+def require_authentication() -> None:
+    """Refuse to start without SAML unless ENVIRONMENT is development.
+
+    Without SAML every visitor is anonymous and sees per-user data, which is acceptable only on a
+    development machine nobody else can reach.
+
+    Raises:
+        RuntimeError: When production rules apply and ENABLE_SAML is not ``true``
+    """
+    current = get_settings()
+    if current.production_rules_apply() and not is_saml_enabled():
+        msg = (
+            f"ENABLE_SAML is not 'true' while production rules apply (ENVIRONMENT={current.environment!r}); "
+            "every page would be public. Enable SAML, or set ENVIRONMENT=development on a machine nobody else can reach"
+        )
+        raise RuntimeError(msg)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     """Application lifespan manager - handles startup and shutdown events."""
-    # Startup: Preload shared datastore
     logger.info("Starting application...")
+    require_authentication()
     # Opening the cluster database replaces plaintext API and deploy keys left by earlier versions with hashes
     get_cluster_db()
     logger.info("Preloading shared datastore (this may take a moment)...")

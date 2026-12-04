@@ -61,20 +61,7 @@ environment:
 
 ### Development vs Production
 
-The `ENVIRONMENT` variable controls security settings:
-
-#### Development Mode (`ENVIRONMENT=development`)
-- ✅ Allows HTTP connections
-- ✅ Sets `SameSite=None` cookies for cross-origin requests
-- ✅ Enables CORS from Vite dev server
-- ✅ Hot reload enabled
-- ✅ Debug logging
-
-#### Production Mode (`ENVIRONMENT=production`)
-- ⛔ Requires HTTPS (rejects HTTP)
-- 🔒 Sets `SameSite=Lax` cookies for security
-- 🔒 Strict CORS policy
-- 📊 Production logging
+`ENVIRONMENT=development` lets the dashboard run without SAML and accept SAML logins over HTTP; every other value applies production rules. See [Environment Configuration](../deployment/saml-setup.md#environment-configuration). CORS comes from `CORS_ORIGINS`, not from `ENVIRONMENT`.
 
 ## Frontend Development
 

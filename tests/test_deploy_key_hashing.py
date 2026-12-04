@@ -80,6 +80,7 @@ def test_application_startup_hashes_plaintext_deploy_keys(isolated_cluster_db, m
         json.dumps({"clusters": {"id1": {"id": "id1", "name": "A", "deploy_key": "deploy_legacy"}}, "stats": {}})
     )
     monkeypatch.setattr(datastore_singleton, "get_datastore", _NoData)
+    monkeypatch.setenv("ENABLE_SAML", "true")  # the dashboard refuses to start without SAML under production rules
 
     async def start_and_stop():
         async with main.lifespan(main.app):
