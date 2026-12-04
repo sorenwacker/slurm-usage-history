@@ -7,7 +7,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..core.config import get_settings
-from ..core.saml_auth import get_current_user_saml
+from ..core.saml_auth import get_current_user_saml, may_see_user_data, refuse_per_user_request
 from ..models.data_models import FilterRequest, HealthResponse, MetadataResponse
 
 # Add parent directory to path to import the original datastore
@@ -81,7 +81,7 @@ async def get_metadata(
     hostname: str | None = Query(None, description="Filter metadata for specific hostname"),
     start_date: str | None = Query(None, description="Filter metadata from this date"),
     end_date: str | None = Query(None, description="Filter metadata until this date"),
-    _current_user: dict = Depends(get_current_user_saml),
+    current_user: dict = Depends(get_current_user_saml),
 ) -> MetadataResponse:
     """Get metadata for all clusters including available filters.
 
@@ -133,6 +133,9 @@ async def get_metadata(
 
             min_date, max_date = datastore.get_min_max_dates(host)
             date_ranges[host] = {"min_date": min_date or "", "max_date": max_date or ""}
+
+        if not may_see_user_data(current_user):
+            users = {host: [] for host in users}
 
         # Determine which hostnames to return
         returned_hostnames = list(hostnames) if hostname else datastore.get_hostnames()
@@ -210,8 +213,9 @@ async def reload_data(hostname: str | None = None, _current_user: dict = Depends
 
 
 @router.post("/filter")
-async def filter_data(request: FilterRequest, _current_user: dict = Depends(get_current_user_saml)) -> dict:
-    """Filter data based on provided criteria and return aggregated results."""
+async def filter_data(request: FilterRequest, current_user: dict = Depends(get_current_user_saml)) -> dict:
+    """Filter data based on provided criteria and return the job rows; the User column only for admins."""
+    refuse_per_user_request(current_user, request.users, request.color_by)
     try:
         datastore = get_datastore()
 
@@ -239,7 +243,8 @@ async def filter_data(request: FilterRequest, _current_user: dict = Depends(get_
             }
 
         # Convert to records for JSON serialization
-        records = df.to_dict(orient="records")
+        rows = df if may_see_user_data(current_user) else df.drop(columns=["User"], errors="ignore")
+        records = rows.to_dict(orient="records")
 
         # Convert numpy types to native Python types
         records = [convert_numpy_to_native(record) for record in records]

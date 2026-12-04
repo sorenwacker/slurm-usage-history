@@ -165,6 +165,23 @@ def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool]) -> st
     return next((candidate for candidate in candidates if is_admin_email(candidate)), None)
 
 
+def may_see_user_data(user: dict) -> bool:
+    """Whether a session may see per-user data: admins and superadmins, or anyone when SAML is disabled."""
+    if not is_saml_enabled():
+        return True
+    return saml_admin_identity(user, get_settings().is_admin_email) is not None
+
+
+def refuse_per_user_request(user: dict, users: list[str] | None, color_by: str | None) -> None:
+    """Refuse a request that filters by user or colours by User from a session without per-user access.
+
+    Raises:
+        HTTPException: 403 when the request needs per-user data the session may not see
+    """
+    if (users or color_by == "User") and not may_see_user_data(user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Per-user data is available to admins only")
+
+
 def is_saml_enabled() -> bool:
     """Check if SAML authentication is enabled.
 
