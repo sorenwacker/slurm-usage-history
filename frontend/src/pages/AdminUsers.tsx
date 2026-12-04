@@ -145,10 +145,10 @@ export function AdminUsers() {
       <section className="cp-card cp-card-info">
         <h3>About admin access</h3>
         <ul>
-          <li><strong>Admin</strong>: can manage clusters, view all data, and generate reports</li>
-          <li><strong>Superadmin</strong>: full access including cluster creation, deletion, and API key rotation</li>
-          <li>Users authenticate through SAML and receive permissions based on their email address</li>
-          <li>Changes take effect after a backend restart: <code>sudo systemctl restart slurm-usage-backend</code></li>
+          <li><strong>Admin</strong>: sees per-user data on the dashboard (Users filter, colour by User); no access to this admin panel</li>
+          <li><strong>Superadmin</strong>: per-user data and this admin panel: clusters, agent keys, labels, configuration and these lists</li>
+          <li>Users authenticate through SAML and receive their role by their email address</li>
+          <li>Changes take effect on the next request, without a restart; a superadmin moved to Admin loses this panel at once</li>
         </ul>
       </section>
 

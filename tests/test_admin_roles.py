@@ -1,5 +1,7 @@
 """Roles are enforced by the API: the admin panel needs the superadmin role, checked on every request."""
 
+from pathlib import Path
+
 import pytest
 from backend.app.api import admin as admin_api
 from backend.app.api import saml as saml_api
@@ -145,3 +147,11 @@ def test_a_user_has_no_role(saml_client):
     me = saml_client("someone@example.org").get("/saml/me").json()
 
     assert (me["is_admin"], me["role"]) == (False, None)
+
+
+def test_the_admin_users_page_describes_the_enforced_roles():
+    page = (Path(__file__).resolve().parents[1] / "frontend/src/pages/AdminUsers.tsx").read_text()
+
+    assert "no access to this admin panel" in page
+    assert "can manage clusters" not in page
+    assert "restart" not in page.split("About admin access")[1].split("</ul>")[0].replace("without a restart", "")
