@@ -15,6 +15,7 @@ except ImportError:
     PandasDataStore = None  # type: ignore[assignment,misc]
 
 from .core.config import get_settings
+from .db.clusters import get_cluster_db
 
 logger = logging.getLogger(__name__)
 settings = get_settings()
@@ -34,7 +35,9 @@ def get_datastore():
         logger.info("Initializing shared datastore singleton...")
         # Prefer DuckDBDataStore for better performance
         if DuckDBDataStore is not None:
-            _datastore = DuckDBDataStore(directory=settings.data_path)
+            _datastore = DuckDBDataStore(
+                directory=settings.data_path, active_clusters=get_cluster_db().active_cluster_names
+            )
             _datastore.load_data()
             _datastore.start_auto_refresh(interval=settings.auto_refresh_interval)
             logger.info(f"Shared datastore initialized with hostnames: {_datastore.get_hostnames()}")

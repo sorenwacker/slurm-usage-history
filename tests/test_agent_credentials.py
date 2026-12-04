@@ -6,6 +6,7 @@ import stat
 
 import pytest
 
+from slurm_usage_history import private_file
 from slurm_usage_history.scripts import agent_credentials, cluster_agent, exporter
 
 HTTPS_URL = "https://dash.example.org"
@@ -102,13 +103,13 @@ def test_config_file_is_private_while_the_key_is_written(monkeypatch, tmp_path, 
     monkeypatch.setenv("SLURM_DASHBOARD_API_KEY", "api_env")
     old_umask = os.umask(0)
     modes = []
-    real_dump = agent_credentials.json.dump
+    real_dump = private_file.json.dump
 
     def spying_dump(obj, fp, **kwargs):
         modes.append(stat.S_IMODE(os.fstat(fp.fileno()).st_mode))
         real_dump(obj, fp, **kwargs)
 
-    monkeypatch.setattr(agent_credentials.json, "dump", spying_dump)
+    monkeypatch.setattr(private_file.json, "dump", spying_dump)
     try:
         run_cli(monkeypatch, command, "--api-url", "https://dash.example.org", "-o", str(tmp_path / "c.json"))
     finally:

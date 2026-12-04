@@ -1,15 +1,39 @@
-"""Simple JSON-based database for cluster management."""
+"""JSON database of clusters, their key hashes, submission statistics and the admin email list.
 
+Losing or corrupting this file invalidates every agent's key, so every change is a locked
+read-modify-write that replaces the file atomically (see docs/user-guide/configuration.md).
+"""
+
+import fcntl
 import hashlib
 import hmac
 import json
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
+from slurm_usage_history.private_file import write_private_json
+
 from ..core.admin_auth import generate_api_key
 
 PREFIX_LENGTH = 8
+
+
+class ClusterDBError(RuntimeError):
+    """The cluster database exists but cannot be read; it is never treated as empty."""
+
+
+def default_cluster_db_path() -> Path:
+    """CLUSTER_DB_PATH from settings, or data/clusters.json in the checkout, independent of the working directory."""
+    from ..core.config import get_settings
+
+    configured = get_settings().cluster_db_path
+    if configured:
+        return Path(configured).expanduser()
+    return Path(__file__).parents[3] / "data" / "clusters.json"
 
 
 def hash_api_key(api_key: str) -> str:
@@ -33,46 +57,57 @@ def _hash_plaintext_deploy_key(cluster: dict) -> bool:
 
 
 class ClusterDB:
-    """Simple JSON-based database for storing cluster information."""
+    """JSON database of clusters; see the module docstring for how it is written."""
 
-    def __init__(self, db_path: str = "data/clusters.json"):
+    def __init__(self, db_path: str | Path):
         self.db_path = Path(db_path)
+        self.lock_path = self.db_path.with_name(self.db_path.name + ".lock")
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._ensure_db_exists()
         self._hash_plaintext_keys()
+
+    @contextmanager
+    def _transaction(self) -> Iterator[dict]:
+        """Yield the database for changes and write it back, holding a lock all worker processes share."""
+        fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            db = self._read_db()
+            yield db
+            write_private_json(self.db_path, db, default=str)
+        finally:
+            os.close(fd)  # closing releases the lock
 
     def _hash_plaintext_keys(self):
         """Remove plaintext API and deploy keys left by earlier versions, so the file never holds a usable one.
 
         Runs for every cluster, active or not: migrating on use would skip inactive clusters and idle agents.
         """
-        db = self._read_db()
-        replaced = False
-        for cluster in db["clusters"].values():
-            replaced |= _hash_plaintext_deploy_key(cluster)
-            if cluster.get("api_key"):
-                _store_api_key(cluster, cluster["api_key"])
-                replaced = True
-        if replaced:
-            self._write_db(db)
-
-    def _ensure_db_exists(self):
-        """Create database file if it doesn't exist."""
-        if not self.db_path.exists():
-            self._write_db({"clusters": {}, "stats": {}})
+        with self._transaction() as db:
+            for cluster in db["clusters"].values():
+                _hash_plaintext_deploy_key(cluster)
+                if cluster.get("api_key"):
+                    _store_api_key(cluster, cluster["api_key"])
 
     def _read_db(self) -> dict:
-        """Read database from file."""
-        try:
-            with open(self.db_path) as f:
-                return json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
-            return {"clusters": {}, "stats": {}}
+        """The database, or an empty one if the file does not exist yet.
 
-    def _write_db(self, data: dict):
-        """Write database to file."""
-        with open(self.db_path, "w") as f:
-            json.dump(data, f, indent=2, default=str)
+        Raises:
+            ClusterDBError: If the file exists but is not a valid database
+        """
+        try:
+            text = self.db_path.read_text()
+        except FileNotFoundError:
+            return {"clusters": {}, "stats": {}}
+        try:
+            db = json.loads(text)
+        except json.JSONDecodeError as e:
+            msg = f"{self.db_path} is not valid JSON ({e}); restore it from backup"
+            raise ClusterDBError(msg) from e
+        if not isinstance(db, dict) or not isinstance(db.get("clusters"), dict):
+            msg = f"{self.db_path} has no clusters table; restore it from backup"
+            raise ClusterDBError(msg)
+        db.setdefault("stats", {})
+        return db
 
     def create_cluster(
         self,
@@ -82,41 +117,39 @@ class ClusterDB:
         location: str | None = None,
     ) -> dict:
         """Create a new cluster and generate API key."""
-        db = self._read_db()
+        with self._transaction() as db:
+            # Check if cluster name already exists
+            for cluster in db["clusters"].values():
+                if cluster["name"] == name:
+                    msg = f"Cluster with name '{name}' already exists"
+                    raise ValueError(msg)
 
-        # Check if cluster name already exists
-        for cluster in db["clusters"].values():
-            if cluster["name"] == name:
-                msg = f"Cluster with name '{name}' already exists"
-                raise ValueError(msg)
+            cluster_id = str(uuid4())
+            api_key = generate_api_key()
+            now = datetime.utcnow()
 
-        cluster_id = str(uuid4())
-        api_key = generate_api_key()
-        now = datetime.utcnow()
+            cluster = {
+                "id": cluster_id,
+                "name": name,
+                "description": description,
+                "contact_email": contact_email,
+                "location": location,
+                "api_key_created": now.isoformat(),
+                "active": True,
+                "created_at": now.isoformat(),
+                "updated_at": now.isoformat(),
+            }
 
-        cluster = {
-            "id": cluster_id,
-            "name": name,
-            "description": description,
-            "contact_email": contact_email,
-            "location": location,
-            "api_key_created": now.isoformat(),
-            "active": True,
-            "created_at": now.isoformat(),
-            "updated_at": now.isoformat(),
-        }
+            _store_api_key(cluster, api_key)
+            db["clusters"][cluster_id] = cluster
 
-        _store_api_key(cluster, api_key)
-        db["clusters"][cluster_id] = cluster
+            # Initialize stats
+            db["stats"][cluster_id] = {
+                "last_submission": None,
+                "total_jobs_submitted": 0,
+            }
 
-        # Initialize stats
-        db["stats"][cluster_id] = {
-            "last_submission": None,
-            "total_jobs_submitted": 0,
-        }
-
-        self._write_db(db)
-        return {**cluster, "api_key": api_key}
+            return {**cluster, "api_key": api_key}
 
     def get_cluster(self, cluster_id: str) -> dict | None:
         """Get cluster by ID."""
@@ -165,55 +198,49 @@ class ClusterDB:
         active: bool | None = None,
     ) -> dict | None:
         """Update cluster information."""
-        db = self._read_db()
+        with self._transaction() as db:
+            if cluster_id not in db["clusters"]:
+                return None
 
-        if cluster_id not in db["clusters"]:
-            return None
+            cluster = db["clusters"][cluster_id]
 
-        cluster = db["clusters"][cluster_id]
+            if description is not None:
+                cluster["description"] = description
+            if contact_email is not None:
+                cluster["contact_email"] = contact_email
+            if location is not None:
+                cluster["location"] = location
+            if active is not None:
+                cluster["active"] = active
 
-        if description is not None:
-            cluster["description"] = description
-        if contact_email is not None:
-            cluster["contact_email"] = contact_email
-        if location is not None:
-            cluster["location"] = location
-        if active is not None:
-            cluster["active"] = active
+            cluster["updated_at"] = datetime.utcnow().isoformat()
 
-        cluster["updated_at"] = datetime.utcnow().isoformat()
-
-        self._write_db(db)
         return self.get_cluster(cluster_id)
 
     def delete_cluster(self, cluster_id: str) -> bool:
         """Delete a cluster."""
-        db = self._read_db()
+        with self._transaction() as db:
+            if cluster_id not in db["clusters"]:
+                return False
 
-        if cluster_id not in db["clusters"]:
-            return False
+            del db["clusters"][cluster_id]
+            if cluster_id in db["stats"]:
+                del db["stats"][cluster_id]
 
-        del db["clusters"][cluster_id]
-        if cluster_id in db["stats"]:
-            del db["stats"][cluster_id]
-
-        self._write_db(db)
-        return True
+            return True
 
     def rotate_api_key(self, cluster_id: str) -> str | None:
         """Generate a new API key for a cluster."""
-        db = self._read_db()
+        with self._transaction() as db:
+            if cluster_id not in db["clusters"]:
+                return None
 
-        if cluster_id not in db["clusters"]:
-            return None
+            new_api_key = generate_api_key()
+            _store_api_key(db["clusters"][cluster_id], new_api_key)
+            db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
 
-        new_api_key = generate_api_key()
-        _store_api_key(db["clusters"][cluster_id], new_api_key)
-        db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
-        db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
-
-        self._write_db(db)
-        return new_api_key
+            return new_api_key
 
     def verify_api_key(self, api_key: str) -> str | None:
         """Return the active cluster name for a key, or None."""
@@ -231,30 +258,44 @@ class ClusterDB:
         db = self._read_db()
         return any(c.get("active", True) and c.get("api_key_hash") for c in db["clusters"].values())
 
+    def active_cluster_names(self) -> set[str] | None:
+        """Names of the active clusters, or None when no cluster is registered (then nothing is filtered)."""
+        clusters = self._read_db()["clusters"].values()
+        if not clusters:
+            return None
+        return {c["name"] for c in clusters if c.get("active", True)}
+
+    def get_admin_emails(self) -> tuple[list[str], list[str]]:
+        """The admin and superadmin email lists set in the admin panel; empty when never set."""
+        admin_users = self._read_db().get("admin_users", {})
+        return admin_users.get("admin_emails", []), admin_users.get("superadmin_emails", [])
+
+    def set_admin_emails(self, admin_emails: list[str], superadmin_emails: list[str]) -> None:
+        """Replace the admin and superadmin email lists."""
+        with self._transaction() as db:
+            db["admin_users"] = {"admin_emails": admin_emails, "superadmin_emails": superadmin_emails}
+
     def update_submission_stats(self, cluster_name: str, job_count: int):
         """Update submission statistics for a cluster."""
-        db = self._read_db()
+        with self._transaction() as db:
+            # Find cluster by name
+            cluster_id = None
+            for cid, cluster in db["clusters"].items():
+                if cluster["name"] == cluster_name:
+                    cluster_id = cid
+                    break
 
-        # Find cluster by name
-        cluster_id = None
-        for cid, cluster in db["clusters"].items():
-            if cluster["name"] == cluster_name:
-                cluster_id = cid
-                break
+            if not cluster_id:
+                return
 
-        if not cluster_id:
-            return
+            if cluster_id not in db["stats"]:
+                db["stats"][cluster_id] = {
+                    "last_submission": None,
+                    "total_jobs_submitted": 0,
+                }
 
-        if cluster_id not in db["stats"]:
-            db["stats"][cluster_id] = {
-                "last_submission": None,
-                "total_jobs_submitted": 0,
-            }
-
-        db["stats"][cluster_id]["last_submission"] = datetime.utcnow().isoformat()
-        db["stats"][cluster_id]["total_jobs_submitted"] += job_count
-
-        self._write_db(db)
+            db["stats"][cluster_id]["last_submission"] = datetime.utcnow().isoformat()
+            db["stats"][cluster_id]["total_jobs_submitted"] += job_count
 
     def generate_deploy_key(self, cluster_id: str, expires_days: int = 7) -> str | None:
         """Generate a one-time deployment key for a cluster.
@@ -265,25 +306,23 @@ class ClusterDB:
 
         Returns the deploy key or None if cluster not found.
         """
-        db = self._read_db()
+        with self._transaction() as db:
+            if cluster_id not in db["clusters"]:
+                return None
 
-        if cluster_id not in db["clusters"]:
-            return None
+            deploy_key = f"deploy_{generate_api_key()}"
+            now = datetime.utcnow()
+            expires_at = now + timedelta(days=expires_days)
 
-        deploy_key = f"deploy_{generate_api_key()}"
-        now = datetime.utcnow()
-        expires_at = now + timedelta(days=expires_days)
+            db["clusters"][cluster_id]["deploy_key_hash"] = hash_api_key(deploy_key)
+            db["clusters"][cluster_id]["deploy_key_created"] = now.isoformat()
+            db["clusters"][cluster_id]["deploy_key_expires_at"] = expires_at.isoformat()
+            db["clusters"][cluster_id]["deploy_key_used"] = False
+            db["clusters"][cluster_id]["deploy_key_used_at"] = None
+            db["clusters"][cluster_id]["deploy_key_used_from_ip"] = None
+            db["clusters"][cluster_id]["updated_at"] = now.isoformat()
 
-        db["clusters"][cluster_id]["deploy_key_hash"] = hash_api_key(deploy_key)
-        db["clusters"][cluster_id]["deploy_key_created"] = now.isoformat()
-        db["clusters"][cluster_id]["deploy_key_expires_at"] = expires_at.isoformat()
-        db["clusters"][cluster_id]["deploy_key_used"] = False
-        db["clusters"][cluster_id]["deploy_key_used_at"] = None
-        db["clusters"][cluster_id]["deploy_key_used_from_ip"] = None
-        db["clusters"][cluster_id]["updated_at"] = now.isoformat()
-
-        self._write_db(db)
-        return deploy_key
+            return deploy_key
 
     def exchange_deploy_key(self, deploy_key: str, client_ip: str | None = None) -> dict | None:
         """Exchange a deploy key for a freshly issued API key.
@@ -295,48 +334,45 @@ class ClusterDB:
             deploy_key: The deploy key to exchange
             client_ip: IP address of the client making the request
         """
-        db = self._read_db()
+        with self._transaction() as db:
+            key_hash = hash_api_key(deploy_key)
+            cluster_id = None
+            for cid, cluster in db["clusters"].items():
+                if hmac.compare_digest(cluster.get("deploy_key_hash", ""), key_hash):
+                    cluster_id = cid
+                    break
 
-        key_hash = hash_api_key(deploy_key)
-        cluster_id = None
-        for cid, cluster in db["clusters"].items():
-            if hmac.compare_digest(cluster.get("deploy_key_hash", ""), key_hash):
-                cluster_id = cid
-                break
-
-        if not cluster_id:
-            return None
-
-        cluster = db["clusters"][cluster_id]
-
-        # Check if deploy key was already used
-        if cluster.get("deploy_key_used", False):
-            return None
-
-        # Check if deploy key has expired
-        expires_at = cluster.get("deploy_key_expires_at")
-        if expires_at:
-            expires_dt = datetime.fromisoformat(expires_at)
-            if datetime.utcnow() > expires_dt:
+            if not cluster_id:
                 return None
 
-        api_key = generate_api_key()
-        _store_api_key(db["clusters"][cluster_id], api_key)
-        db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
+            cluster = db["clusters"][cluster_id]
 
-        # Mark deploy key as used
-        db["clusters"][cluster_id]["deploy_key_used"] = True
-        db["clusters"][cluster_id]["deploy_key_used_at"] = datetime.utcnow().isoformat()
-        db["clusters"][cluster_id]["deploy_key_used_from_ip"] = client_ip
-        db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
+            # Check if deploy key was already used
+            if cluster.get("deploy_key_used", False):
+                return None
 
-        self._write_db(db)
+            # Check if deploy key has expired
+            expires_at = cluster.get("deploy_key_expires_at")
+            if expires_at:
+                expires_dt = datetime.fromisoformat(expires_at)
+                if datetime.utcnow() > expires_dt:
+                    return None
 
-        return {
-            "cluster_id": cluster_id,
-            "cluster_name": cluster["name"],
-            "api_key": api_key,
-        }
+            api_key = generate_api_key()
+            _store_api_key(db["clusters"][cluster_id], api_key)
+            db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
+
+            # Mark deploy key as used
+            db["clusters"][cluster_id]["deploy_key_used"] = True
+            db["clusters"][cluster_id]["deploy_key_used_at"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["deploy_key_used_from_ip"] = client_ip
+            db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
+
+            return {
+                "cluster_id": cluster_id,
+                "cluster_name": cluster["name"],
+                "api_key": api_key,
+            }
 
 
 # Singleton instance
@@ -347,5 +383,5 @@ def get_cluster_db() -> ClusterDB:
     """Get singleton instance of cluster database."""
     global _cluster_db
     if _cluster_db is None:
-        _cluster_db = ClusterDB()
+        _cluster_db = ClusterDB(default_cluster_db_path())
     return _cluster_db

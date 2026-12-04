@@ -9,6 +9,8 @@ services:
     environment:
       - API_KEYS=${API_KEYS}
       - DATA_PATH=/data
+      # Keep agent key hashes and the admin list on the volume; the container layer is lost on recreation
+      - CLUSTER_DB_PATH=/data/clusters.json
       - AUTO_REFRESH_INTERVAL=${AUTO_REFRESH_INTERVAL:-600}
       - CORS_ORIGINS=http://localhost:3100
       - ADMIN_USERS=${ADMIN_USERS:-}

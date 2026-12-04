@@ -10,12 +10,12 @@ from pathlib import Path
 import requests
 import yaml
 
+from slurm_usage_history.private_file import write_private_json
 from slurm_usage_history.scripts.agent_credentials import (
     API_KEY_VARIABLE,
     DEPLOY_KEY_VARIABLE,
     read_secret,
     require_secure_url,
-    write_private_json,
 )
 from slurm_usage_history.scripts.node_inventory import collect_cluster_inventory
 
