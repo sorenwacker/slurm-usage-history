@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-04
+
 ### Removed
 - `scripts/consolidate_data.py`. It consolidated `weekly-data/` files, a layout ingest no longer writes; on the production host its cron job never ran. It also deleted source files it had failed to read and overwrote an unreadable yearly file
 
