@@ -158,14 +158,14 @@ The dashboard expects these SAML attributes:
 
 | Attribute | Description | Required |
 |-----------|-------------|----------|
-| `uid` or `username` | User identifier | ✅ Yes |
+| `uid` or `username` | User identifier; with `SAML_UID_DOMAIN`, also compared with the admin lists | ✅ Yes |
 | `email` | User email address | ⚠️ Recommended |
 | `displayName` | Full name | ⚠️ Recommended |
 | `eduPersonPrincipalName` | Scoped principal name (`user@institution`) | For admin features |
 
 Configure your IdP to release these attributes to the Service Provider.
 
-A user is an admin when the released `mail` (or `email`, `emailAddress`) or `eduPersonPrincipalName` is on the admin lists. `uid` and the NameID are never compared: they are unique only within one institution, so in a federation the same `uid` can belong to someone else. List admins under their mail address or their `eduPersonPrincipalName`.
+A user is an admin when the released `mail` (or `email`, `emailAddress`) or `eduPersonPrincipalName` is on the admin lists. When `SAML_UID_DOMAIN` is set, the netid is also compared as `<netid>@<SAML_UID_DOMAIN>`; the netid is the `uid` attribute, or the NameID when the IdP releases no `uid`, `username` or name claim, and a netid containing anything but letters, digits, `.`, `_` and `-` is ignored. A `uid` is unique only within one institution, so set `SAML_UID_DOMAIN` only when the IdP in `saml/settings.json` is that institution's own login service, such as `login.tudelft.nl`, never a federation hub such as SURFconext, where the same `uid` can belong to someone at another institution. Strict mode, required in production, accepts responses only from that one IdP. Without `SAML_UID_DOMAIN`, list admins under their mail address or their `eduPersonPrincipalName`.
 
 ## Admin User Configuration
 
