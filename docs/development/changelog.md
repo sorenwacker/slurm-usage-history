@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-05
+
 ### Security
 - The dashboard refuses to start without `ENABLE_SAML=true` unless `ENVIRONMENT` is `development` or `dev`. Before, a deployment that left SAML off served every page, including per-user data, to anyone who could reach it. Production rules (HTTPS for SAML logins, strict SAML settings) now apply to every other `ENVIRONMENT` value, including `staging` and misspelt values; before, only `production` and `prod` got them. Docker Compose passes `ENVIRONMENT` and `ENABLE_SAML` through; run it with `ENVIRONMENT=development` for a local trial
 - Roles are enforced by the API. Every admin panel route requires the superadmin role, looked up on each request; admins are refused the admin panel token. Before, any admin could manage clusters and keys and rewrite the admin email list, including promoting themselves
