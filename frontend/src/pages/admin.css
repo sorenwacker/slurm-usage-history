@@ -302,6 +302,10 @@
 
 /* Buttons */
 .cp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   padding: 0.45rem 0.9rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -316,6 +320,8 @@
 .cp-btn:hover { background: var(--bg-tertiary); }
 .cp-btn:disabled { opacity: 0.6; cursor: default; }
 .cp-btn-small { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
+/* Wide enough for 'Deactivate', so the buttons after it line up whatever the label */
+.cp-btn-toggle { min-width: 7em; }
 .cp-btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .cp-btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 .cp-btn-danger { border-color: var(--danger); color: var(--danger); }
@@ -489,6 +495,12 @@
 
 .cp-table td.cp-actions-cell {
   white-space: nowrap;
+  vertical-align: middle;
+}
+
+.cp-table .cp-actions {
+  flex-wrap: nowrap;
+  margin-top: 0;
 }
 
 .cp-empty {

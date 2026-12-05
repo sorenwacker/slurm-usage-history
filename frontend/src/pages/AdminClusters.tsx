@@ -226,7 +226,7 @@ export function AdminClusters() {
                         <a href={`/admin/clusters/${encodeURIComponent(cluster.name)}`} className="cp-btn cp-btn-small">
                           Open
                         </a>
-                        <button type="button" className="cp-btn cp-btn-small" onClick={() => handleToggleActive(cluster)}>
+                        <button type="button" className="cp-btn cp-btn-small cp-btn-toggle" onClick={() => handleToggleActive(cluster)}>
                           {cluster.active ? 'Deactivate' : 'Activate'}
                         </button>
                         <button type="button" className="cp-btn cp-btn-small cp-btn-danger" onClick={() => handleDelete(cluster.id, cluster.name)}>
