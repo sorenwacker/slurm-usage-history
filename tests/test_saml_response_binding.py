@@ -1,6 +1,7 @@
 """SAML responses are accepted only for a login this browser started, and production settings must be strict."""
 
 import json
+import logging
 from typing import ClassVar
 
 import jwt
@@ -152,3 +153,14 @@ def test_development_accepts_lax_saml_settings(tmp_path, monkeypatch):
     monkeypatch.setattr(get_settings(), "environment", "development")
 
     assert saml_auth.load_saml_settings()["strict"] is False
+
+
+def test_a_login_logs_attribute_names_but_no_values(client, caplog):
+    # The journal kept every user's NameID and attribute values; names are enough to diagnose attribute release
+    caplog.set_level(logging.DEBUG)
+    client.get("/saml/login")
+
+    client.post("/saml/acs", data={"SAMLResponse": "x"})
+
+    assert "mail" in caplog.text
+    assert "user@example.org" not in caplog.text

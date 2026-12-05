@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- A SAML login logs only the names of the released attributes. Before, the service log recorded every user's NameID and attribute values on each login
+
 ### Fixed
 - SAML admins whose IdP releases no mail address or `eduPersonPrincipalName`, such as TU Delft's, were refused the admin role since 0.7.6. With the new `SAML_UID_DOMAIN` setting the netid is compared as `<netid>@<domain>` again; set it only for a single institution's own IdP, never a federation hub
 

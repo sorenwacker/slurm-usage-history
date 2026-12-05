@@ -1,5 +1,7 @@
 """SAML SSO endpoints."""
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
@@ -139,12 +141,8 @@ async def saml_acs(request: Request):
     nameid = auth.get_nameid()
     session_index = auth.get_session_index()
 
-    # Log attributes for debugging
-    import logging
-
-    logger = logging.getLogger(__name__)
-    logger.info(f"SAML NameID: {nameid}")
-    logger.info(f"SAML Attributes: {attributes}")
+    # Names only: the values are personal data, the names show which attributes the IdP releases
+    logging.getLogger(__name__).info("SAML login accepted; released attributes: %s", sorted(attributes or {}))
 
     # Extract username from attributes (try common attribute names)
     username = nameid  # Fallback to NameID
