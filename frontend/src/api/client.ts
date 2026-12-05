@@ -63,6 +63,21 @@ export const authApi = {
     });
     return response.data;
   },
+
+  /** The SAML user, or null when not signed in; unlike getCurrentUser, a 401 does not redirect to the IdP. */
+  getSignedInUser: async (): Promise<UserInfo | null> => {
+    const response = await fetch(`${API_BASE_URL}/saml/me`, { credentials: 'include' });
+    if (response.status === 401) return null;
+    if (!response.ok) throw new Error(`Could not read the signed-in user (${response.status})`);
+    return (await response.json()) as UserInfo;
+  },
+
+  isSamlEnabled: async (): Promise<boolean> => {
+    const response = await fetch(`${API_BASE_URL}/saml/status`, { credentials: 'include' });
+    if (!response.ok) return false;
+    const status = (await response.json()) as { enabled?: boolean };
+    return status.enabled === true;
+  },
 };
 
 export const dashboardApi = {
