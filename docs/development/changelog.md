@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Roles are enforced by the API. Every admin panel route requires the superadmin role, looked up on each request; admins are refused the admin panel token. Before, any admin could manage clusters and keys and rewrite the admin email list, including promoting themselves
 - Per-user data is served to admins only. For other users `/api/dashboard/metadata` returns no usernames, `/api/dashboard/filter` omits the `User` column, and filtering by user or colouring by User returns 403. Before, only the interface hid colour by User, and every logged-in user could list usernames and filter charts by user
 
+### Fixed
+- The admin login page offers SAML sign-in and says why a signed-in user is not let into the panel; it used to fall back to the password form without a reason, which hid that a SAML identity no longer matched the admin list
+
 ## [0.8.0] - 2026-12-04
 
 ### Removed
