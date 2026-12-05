@@ -1,5 +1,7 @@
 """SAML SSO endpoints."""
 
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
@@ -12,8 +14,8 @@ from ..core.saml_auth import (
     init_saml_auth,
     is_saml_enabled,
     read_login_state,
+    saml_admin_candidates,
     saml_admin_identity,
-    saml_email,
 )
 from ..models.admin_models import AdminRole
 
@@ -139,12 +141,8 @@ async def saml_acs(request: Request):
     nameid = auth.get_nameid()
     session_index = auth.get_session_index()
 
-    # Log attributes for debugging
-    import logging
-
-    logger = logging.getLogger(__name__)
-    logger.info(f"SAML NameID: {nameid}")
-    logger.info(f"SAML Attributes: {attributes}")
+    # Names only: the values are personal data, the names show which attributes the IdP releases
+    logging.getLogger(__name__).info("SAML login accepted; released attributes: %s", sorted(attributes or {}))
 
     # Extract username from attributes (try common attribute names)
     username = nameid  # Fallback to NameID
@@ -370,7 +368,8 @@ async def get_current_user_info(
 
     settings = get_settings()
 
-    admin_identity = saml_admin_identity(current_user, settings.is_admin_email)
+    admin_identity = saml_admin_identity(current_user, settings.is_admin_email, settings.saml_uid_domain)
+    compared = saml_admin_candidates(current_user, settings.saml_uid_domain)
 
     role = settings.get_email_role(admin_identity) if admin_identity else None
     # In dev mode (SAML disabled), the dev_admin parameter decides; it only affects the UI
@@ -380,7 +379,8 @@ async def get_current_user_info(
 
     return {
         "username": current_user.get("username"),
-        "email": admin_identity or saml_email(current_user),
+        # The address that was compared, so a refused user sees what to add to the admin list
+        "email": admin_identity or next(iter(compared), None),
         "is_admin": is_admin,
         "role": role,
         "attributes": current_user.get("attributes", {}),

@@ -49,7 +49,7 @@ SUPERADMIN_EMAILS=admin@example.com
 
 **The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from the list loses access at once, not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
 
-**Signing in to the admin panel.** The admin login page (`/admin/login`) has two ways in. **Sign in with your institutional account** goes through SAML and returns to the admin login page; a superadmin is then taken to the panel. A visitor already signed in to the dashboard is checked without a second login. A signed-in user who may not open the panel stays on the page and is told why: it names the address the identity provider released and says whether that address is on no list, or has the admin role, which does not open the panel. The username and password form is for the password admins in `ADMIN_USERS`. The SAML button is shown only when SAML is enabled.
+**Signing in to the admin panel.** The admin login page (`/admin/login`) has two ways in. **Sign in with your institutional account** goes through SAML and returns to the admin login page; a superadmin is then taken to the panel. A visitor already signed in to the dashboard is checked without a second login. A signed-in user who may not open the panel stays on the page and is told why: it names the address that was compared and says whether that address is on no list, or has the admin role, which does not open the panel. The username and password form is for the password admins in `ADMIN_USERS`. The SAML button is shown only when SAML is enabled.
 
 When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONMENT=development` (see [Environment Configuration](../deployment/saml-setup.md#environment-configuration)), every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
 
@@ -78,6 +78,9 @@ AUTO_REFRESH_INTERVAL=600
 
 # SAML session secret key
 SECRET_KEY=your-saml-secret-key
+
+# Compare SAML netids as <netid>@<domain> with the admin lists; only for a single institution's own IdP, never a federation hub
+SAML_UID_DOMAIN=tudelft.nl
 
 # DuckDB configuration directory
 DUCKDB_HOME=/opt/slurm-usage-history/.duckdb
@@ -387,7 +390,7 @@ The sync never generates descriptions or display names. The configuration is rel
 
 ### SAML users not getting admin access
 - Check `ADMIN_EMAILS` and `SUPERADMIN_EMAILS` in `.env`
-- The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The username (`uid`) is not used
+- The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The netid is compared as `<netid>@<SAML_UID_DOMAIN>` only when `SAML_UID_DOMAIN` is set (see [SAML attributes](../deployment/saml-setup.md#attribute-mapping))
 - The admin login page shows the address that was compared
 - Changes to `.env` need a restart; changes on the Users page take effect at once
 

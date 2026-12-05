@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 
@@ -136,6 +137,10 @@ def init_saml_auth(request: Request) -> OneLogin_Saml2_Auth:
 MAIL_ATTRIBUTES = ("email", "mail", "emailAddress", "urn:oid:0.9.2342.19200300.100.1.3")
 # eduPersonPrincipalName: user@scope, where a federation checks the scope against the asserting institution
 PRINCIPAL_NAME_ATTRIBUTES = ("eduPersonPrincipalName", "urn:oid:1.3.6.1.4.1.5923.1.1.1.6")
+# The netid attribute; the session username falls back to the NameID when none of these or the free-form names exist
+UID_ATTRIBUTES = ("uid", "urn:oid:0.9.2342.19200300.100.1.1")
+FREE_FORM_NAME_ATTRIBUTES = ("username", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name")
+NETID_PATTERN = re.compile(r"[A-Za-z0-9._-]+")
 
 
 def _first_values(attributes: dict, names: tuple[str, ...]) -> list[str]:
@@ -147,29 +152,52 @@ def _first_values(attributes: dict, names: tuple[str, ...]) -> list[str]:
     return values
 
 
-def saml_email(user: dict) -> str | None:
-    """The user's mail address from the SAML attributes, if the IdP released one."""
-    mails = _first_values(user.get("attributes") or {}, MAIL_ATTRIBUTES)
-    return mails[0] if mails else None
+def saml_netid_address(user: dict, uid_domain: str) -> str | None:
+    """``<netid>@<uid_domain>`` for a SAML user, or None.
 
-
-def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool]) -> str | None:
-    """The identifier under which a SAML user is on the admin lists, or None.
-
-    Only the released mail address and the scoped eduPersonPrincipalName are
-    compared. The unscoped ``uid``/NameID is never turned into an address,
-    because the same uid exists at other institutions of a federation.
+    The netid is the ``uid`` attribute, or the NameID (the session username) when the IdP
+    released no ``uid``, ``username`` or name claim; free-form name attributes are never used.
+    Only meaningful when the one trusted IdP is a single institution's own login service.
     """
+    if not uid_domain:
+        return None
+    attributes = user.get("attributes") or {}
+    uids = _first_values(attributes, UID_ATTRIBUTES)
+    if uids:
+        netid = uids[0]
+    elif any(name in attributes for name in FREE_FORM_NAME_ATTRIBUTES):
+        return None
+    else:
+        netid = user.get("username") or ""
+    if not NETID_PATTERN.fullmatch(netid):
+        return None
+    return f"{netid.lower()}@{uid_domain.lower()}"
+
+
+def saml_admin_candidates(user: dict, uid_domain: str) -> list[str]:
+    """The identifiers compared with the admin lists: mail, scoped principal name, then the netid address."""
     attributes = user.get("attributes") or {}
     candidates = _first_values(attributes, MAIL_ATTRIBUTES) + _first_values(attributes, PRINCIPAL_NAME_ATTRIBUTES)
-    return next((candidate for candidate in candidates if is_admin_email(candidate)), None)
+    netid_address = saml_netid_address(user, uid_domain)
+    return candidates + ([netid_address] if netid_address else [])
+
+
+def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool], uid_domain: str) -> str | None:
+    """The identifier under which a SAML user is on the admin lists, or None.
+
+    The released mail address and the scoped eduPersonPrincipalName are compared; the
+    netid only when ``uid_domain`` is set (``SAML_UID_DOMAIN``), because the same uid
+    exists at other institutions of a federation.
+    """
+    return next((candidate for candidate in saml_admin_candidates(user, uid_domain) if is_admin_email(candidate)), None)
 
 
 def may_see_user_data(user: dict) -> bool:
     """Whether a session may see per-user data: admins and superadmins, or anyone when SAML is disabled."""
     if not is_saml_enabled():
         return True
-    return saml_admin_identity(user, get_settings().is_admin_email) is not None
+    current = get_settings()
+    return saml_admin_identity(user, current.is_admin_email, current.saml_uid_domain) is not None
 
 
 def refuse_per_user_request(user: dict, users: list[str] | None, color_by: str | None) -> None:

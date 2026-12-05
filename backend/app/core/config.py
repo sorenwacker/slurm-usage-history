@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # Example: admin@example.com:superadmin,user@example.com:admin
     admin_emails: str = ""
     superadmin_emails: str = ""  # Comma-separated list of superadmin emails
+    # Compare SAML netids as <netid>@<domain>; only for a single institution's own IdP, never a federation hub
+    saml_uid_domain: str = ""
 
     # Data
     data_path: str = "data"

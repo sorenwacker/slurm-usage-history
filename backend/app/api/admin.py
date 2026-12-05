@@ -164,7 +164,8 @@ async def get_admin_token_from_saml(request: Request):
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
-    email = saml_admin_identity(user_data, get_settings().is_admin_email)
+    current = get_settings()
+    email = saml_admin_identity(user_data, current.is_admin_email, current.saml_uid_domain)
 
     if email is None:
         raise HTTPException(
