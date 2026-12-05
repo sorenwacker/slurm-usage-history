@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-05
+
 ### Security
 - A SAML login logs only the names of the released attributes. Before, the service log recorded every user's NameID and attribute values on each login
 
