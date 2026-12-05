@@ -2,48 +2,41 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminClient } from '../api/adminClient';
 import { authApi } from '../api/client';
-import { canOpenAdminPanel } from '../utils/roles';
+import { adminLoginState, adminSamlLoginUrl, type AdminLoginState } from '../utils/adminLogin';
 import './admin.css';
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
 
 export function AdminLogin() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [checkingSaml, setCheckingSaml] = useState(true);
+  const [loginState, setLoginState] = useState<AdminLoginState | null>(null);
   const navigate = useNavigate();
 
-  // Check if user is already authenticated via SAML and is an admin
+  // Decide from the SAML session without redirecting, so the password form stays reachable
   useEffect(() => {
     const checkSamlAuth = async () => {
       try {
-        const userInfo = await authApi.getCurrentUser();
-        if (canOpenAdminPanel(userInfo)) {
-          // User is SAML-authenticated and is a superadmin
-          // Get admin token automatically
-          const response = await fetch(
-            `${import.meta.env.VITE_API_URL || 'http://localhost:8100'}/api/admin/saml-token`,
-            {
-              credentials: 'include',
-            }
-          );
-
-          if (response.ok) {
-            const data = await response.json();
-            localStorage.setItem('admin_token', data.access_token);
-            localStorage.setItem('admin_token_expires',
-              (Date.now() + data.expires_in * 1000).toString()
-            );
-            // Redirect to admin clusters page
-            navigate('/admin/clusters');
-            return;
-          }
+        const samlEnabled = await authApi.isSamlEnabled();
+        const state = adminLoginState(samlEnabled, samlEnabled ? await authApi.getSignedInUser() : null);
+        if (state.kind !== 'open-panel') {
+          setLoginState(state);
+          return;
         }
-      } catch {
-        // User is not SAML-authenticated or not an admin, show login form
-        console.log('SAML auth check failed, showing login form');
-      } finally {
-        setCheckingSaml(false);
+        const response = await fetch(`${API_BASE_URL}/api/admin/saml-token`, { credentials: 'include' });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          setLoginState({ kind: 'refused', notice: data.detail || `The admin panel token was refused (${response.status})` });
+          return;
+        }
+        localStorage.setItem('admin_token', data.access_token);
+        localStorage.setItem('admin_token_expires', (Date.now() + data.expires_in * 1000).toString());
+        navigate('/admin/clusters');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Could not check the SAML session');
+        setLoginState({ kind: 'password-only' });
       }
     };
 
@@ -66,7 +59,7 @@ export function AdminLogin() {
   };
 
   // Show loading while checking SAML authentication
-  if (checkingSaml) {
+  if (loginState === null) {
     return (
       <div className="login-container">
         <div className="login-wrapper">
@@ -100,6 +93,21 @@ export function AdminLogin() {
               <span>{error}</span>
               <button type="button" onClick={() => setError('')}>Dismiss</button>
             </div>
+          )}
+
+          {loginState.kind === 'refused' && (
+            <div className="cp-message cp-message-info" role="status">
+              <span>{loginState.notice}</span>
+            </div>
+          )}
+
+          {loginState.kind === 'offer-saml' && (
+            <>
+              <a className="login-submit login-saml" href={adminSamlLoginUrl(API_BASE_URL, window.location.origin)}>
+                Sign in with your institutional account
+              </a>
+              <p className="login-alternative">or with a password admin account</p>
+            </>
           )}
 
           {/* Form */}

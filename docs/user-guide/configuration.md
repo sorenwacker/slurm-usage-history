@@ -49,6 +49,8 @@ SUPERADMIN_EMAILS=admin@example.com
 
 **The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from the list loses access at once, not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
 
+**Signing in to the admin panel.** The admin login page (`/admin/login`) has two ways in. **Sign in with your institutional account** goes through SAML and returns to the admin login page; a superadmin is then taken to the panel. A visitor already signed in to the dashboard is checked without a second login. A signed-in user who may not open the panel stays on the page and is told why: it names the address the identity provider released and says whether that address is on no list, or has the admin role, which does not open the panel. The username and password form is for the password admins in `ADMIN_USERS`. The SAML button is shown only when SAML is enabled.
+
 When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONMENT=development` (see [Environment Configuration](../deployment/saml-setup.md#environment-configuration)), every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
 
 ### Other Dashboard Settings
@@ -228,7 +230,7 @@ settings:
 
 1. **Login to admin panel:**
    - Visit https://dashboard.daic.tudelft.nl/admin/login
-   - Login with admin credentials
+   - Sign in with your institutional account (superadmin), or with a password admin account
 
 2. **Navigate to Users page:**
    - Click "Users" in the navigation menu
@@ -386,7 +388,8 @@ The sync never generates descriptions or display names. The configuration is rel
 ### SAML users not getting admin access
 - Check `ADMIN_EMAILS` and `SUPERADMIN_EMAILS` in `.env`
 - The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The username (`uid`) is not used
-- Restart backend after changes: `sudo systemctl restart slurm-usage-backend`
+- The admin login page shows the address that was compared
+- Changes to `.env` need a restart; changes on the Users page take effect at once
 
 ### Password login not working
 - Verify bcrypt hash in `ADMIN_USERS`
