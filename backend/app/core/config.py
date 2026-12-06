@@ -20,9 +20,6 @@ class Settings(BaseSettings):
     api_version: str = "1.0.0"
     api_prefix: str = "/api"
 
-    # Security (comma-separated string)
-    secret_key: str = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - placeholder default
-
     admin_secret_key: str | None = None  # no default: see admin_auth.resolve_signing_key
 
     # SAML-based admin emails (comma-separated: email:role)
