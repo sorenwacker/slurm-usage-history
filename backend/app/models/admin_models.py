@@ -77,13 +77,6 @@ class APIKeyRotateResponse(BaseModel):
     message: str
 
 
-class AdminLoginRequest(BaseModel):
-    """Request model for admin login."""
-
-    username: str
-    password: str
-
-
 class AdminLoginResponse(BaseModel):
     """Response model for admin login."""
 

@@ -3,7 +3,6 @@ import { canOpenAdminPanel } from './roles';
 
 /** What the admin login page shows, given whether SAML is enabled and who is signed in through it. */
 export type AdminLoginState =
-  | { kind: 'password-only' }
   | { kind: 'offer-saml' }
   | { kind: 'open-panel' }
   | { kind: 'refused'; notice: string };
@@ -15,7 +14,8 @@ export type AdminLoginState =
  * identity provider released, so that a mismatch with the admin list is visible.
  */
 export function adminLoginState(samlEnabled: boolean, user: UserInfo | null): AdminLoginState {
-  if (!samlEnabled) return { kind: 'password-only' };
+  // SAML off is allowed only in development, where the server issues a token without a login
+  if (!samlEnabled) return { kind: 'open-panel' };
   if (user === null) return { kind: 'offer-saml' };
   if (canOpenAdminPanel(user)) return { kind: 'open-panel' };
   if (user.role === 'admin') {

@@ -24,8 +24,6 @@ class Settings(BaseSettings):
     api_keys: str = ""
     secret_key: str = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - placeholder default
 
-    # Admin (comma-separated: username:hashed_password)
-    admin_users: str = ""
     admin_secret_key: str | None = None  # no default: see admin_auth.resolve_signing_key
 
     # SAML-based admin emails (comma-separated: email:role)
@@ -57,24 +55,6 @@ class Settings(BaseSettings):
         if not self.cors_origins:
             return []
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
-
-    def get_admin_users(self) -> dict[str, str]:
-        """Parse admin users from comma-separated string.
-
-        Format: username:hashed_password,username2:hashed_password2
-        Returns: {"username": "hashed_password", ...}
-        """
-        if not self.admin_users:
-            return {}
-
-        users = {}
-        for raw_user_entry in self.admin_users.split(","):
-            user_entry = raw_user_entry.strip()
-            if ":" in user_entry:
-                username, password_hash = user_entry.split(":", 1)
-                users[username.strip()] = password_hash.strip()
-
-        return users
 
     def get_admin_email_roles(self) -> dict[str, AdminRole]:
         """Parse admin emails with roles from configuration.

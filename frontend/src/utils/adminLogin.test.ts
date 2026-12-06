@@ -7,8 +7,8 @@ function user(overrides: Partial<UserInfo>): UserInfo {
 }
 
 describe('adminLoginState', () => {
-  it('offers only the password form when SAML is disabled', () => {
-    expect(adminLoginState(false, user({ role: 'superadmin', is_admin: true }))).toEqual({ kind: 'password-only' });
+  it('opens the panel when SAML is disabled, which only development allows', () => {
+    expect(adminLoginState(false, null)).toEqual({ kind: 'open-panel' });
   });
 
   it('offers SAML sign-in to a visitor who is not signed in', () => {

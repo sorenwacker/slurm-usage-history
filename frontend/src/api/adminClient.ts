@@ -4,17 +4,6 @@
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
 
-export interface AdminLoginRequest {
-  username: string;
-  password: string;
-}
-
-export interface AdminLoginResponse {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-}
-
 export interface ClusterCreate {
   name: string;
   description?: string;
@@ -81,38 +70,13 @@ class AdminClient {
       'Content-Type': 'application/json',
     };
 
-    // Add Bearer token if admin_token exists (username/password login)
+    // Bearer token from /api/admin/saml-token
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
     // If no token, rely on cookie-based SAML authentication
 
     return headers;
-  }
-
-  async login(username: string, password: string): Promise<AdminLoginResponse> {
-    const response = await fetch(`${API_BASE_URL}/api/admin/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ username, password }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.detail || 'Login failed');
-    }
-
-    const data = await response.json();
-
-    // Store token and expiration
-    localStorage.setItem('admin_token', data.access_token);
-    localStorage.setItem('admin_token_expires',
-      (Date.now() + data.expires_in * 1000).toString()
-    );
-
-    return data;
   }
 
   logout(): void {
