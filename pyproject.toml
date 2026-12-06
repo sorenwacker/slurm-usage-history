@@ -63,7 +63,6 @@ web = [
   "python-multipart>=0.0.9",
   "python3-saml>=1.15.0",
   "PyJWT>=2.8.0",
-  "passlib[bcrypt]>=1.7.4",
   "email-validator>=2.0.0",
   "reportlab>=4.0.0",
   "matplotlib>=3.8.0",
@@ -228,7 +227,6 @@ pydocstyle.convention = "google"
 # sys.path manipulation must precede the imports under test
 "tests/test_datastore.py" = ["E402"]
 # Command-line entry points: printing is their output
-"backend/create_admin.py" = ["T201"]
 "scripts/cleanup_old_data.py" = ["T201"]
 "scripts/audit_dependencies.py" = ["T201"]
 "src/slurm_usage_history/backend/cli.py" = ["T201"]

@@ -4,7 +4,6 @@ import logging
 import secrets
 from datetime import datetime, timedelta
 
-import bcrypt
 import jwt
 from fastapi import Depends, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -34,20 +33,6 @@ def resolve_signing_key(configured: str | None) -> str:
 SECRET_KEY = resolve_signing_key(settings.admin_secret_key)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
-
-
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Verify a password against its hash."""
-    try:
-        return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
-    except Exception:
-        return False
-
-
-def get_password_hash(password: str) -> str:
-    """Generate password hash."""
-    salt = bcrypt.gensalt()
-    return bcrypt.hashpw(password.encode("utf-8"), salt).decode("utf-8")
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -81,26 +66,22 @@ def verify_token(credentials: HTTPAuthorizationCredentials = Security(security))
         raise credentials_exception from e
 
 
+# Token subject issued only in development with SAML off, where every page is public anyway
+DEVELOPMENT_ADMIN = "development"
+
+
+def development_without_saml() -> bool:
+    """Whether the dashboard runs in development with SAML off, the only setting that opens the admin panel freely."""
+    from .saml_auth import is_saml_enabled
+
+    return not get_settings().production_rules_apply() and not is_saml_enabled()
+
+
 def admin_role(subject: str) -> AdminRole | None:
-    """The current role of a token subject: password admins are superadmins, emails have their listed role."""
-    current = get_settings()
-    if subject in current.get_admin_users():
-        return AdminRole.SUPERADMIN
-    return current.get_email_role(subject)
-
-
-def authenticate_admin(username: str, password: str) -> str | None:
-    """Authenticate admin user and return username if valid."""
-    admin_users = get_settings().get_admin_users()
-
-    if username not in admin_users:
-        return None
-
-    stored_hash = admin_users[username]
-    if not verify_password(password, stored_hash):
-        return None
-
-    return username
+    """The role of a token subject now: an email has its listed role; the development subject only in development."""
+    if subject == DEVELOPMENT_ADMIN:
+        return AdminRole.SUPERADMIN if development_without_saml() else None
+    return get_settings().get_email_role(subject)
 
 
 def generate_api_key() -> str:

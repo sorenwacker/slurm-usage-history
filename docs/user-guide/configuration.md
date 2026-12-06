@@ -17,16 +17,13 @@ Located at: `/opt/slurm-usage-history/.env` (on server) or `backend/.env` (devel
 
 ### Authentication Settings
 
-#### Admin Access (Password-based)
+#### Admin panel tokens
 ```bash
-# Fallback admin account (username:bcrypt_hash format)
-ADMIN_USERS=admin:REPLACE_WITH_HASH_FROM_create_admin.py
-
 # Secret key for admin JWT tokens (generate with: python -c "import secrets; print(secrets.token_urlsafe(64))")
 ADMIN_SECRET_KEY=your-random-secret-key-here
 ```
 
-`ADMIN_SECRET_KEY` has no built-in default. When it is unset, empty, or still the placeholder from older example files, the server generates a random key at startup and logs a warning; admin sessions then end on every restart. Set it in production. An admin token is only accepted when its subject is a configured admin: a username from `ADMIN_USERS` or an email from the admin email lists.
+`ADMIN_SECRET_KEY` has no built-in default. When it is unset, empty, or still the placeholder from older example files, the server generates a random key at startup and logs a warning; admin sessions then end on every restart. Set it in production. An admin token is only accepted while its subject has the superadmin role on the admin lists; the role is looked up on each request. There is no password login: superadmins sign in through SAML, and the first superadmin comes from `SUPERADMIN_EMAILS` (see [SAML setup](../deployment/saml-setup.md#admin-user-configuration)).
 
 #### SAML-based Access
 ```bash
@@ -43,15 +40,15 @@ SUPERADMIN_EMAILS=admin@example.com
 |------|------------|-----------------------|---------------|-------------|
 | User | Anyone who logs in through SAML | Yes | No | No |
 | Admin | `ADMIN_EMAILS` entries with `:admin` or no role; "admin" in the admin panel's email list | Yes | Yes | No |
-| Superadmin | `SUPERADMIN_EMAILS`, `ADMIN_EMAILS` entries with `:superadmin`, "superadmin" in the email list, and every password admin from `ADMIN_USERS` | Yes | Yes | Yes |
+| Superadmin | `SUPERADMIN_EMAILS`, `ADMIN_EMAILS` entries with `:superadmin`, and "superadmin" in the email list | Yes | Yes | Yes |
 
 **Per-user data** is anything that names a SLURM user: the username list of each cluster, the Users filter, colour by User, and the `User` column of `/api/dashboard/filter`. Users see counts, such as the number of active users, but no names. The API enforces this, not only the interface: for a user, `/api/dashboard/metadata` returns no usernames, `/api/dashboard/filter` returns rows without the `User` column, and a chart or filter request that filters by user or colours by User is refused with 403.
 
 **The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from the list loses access at once, not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
 
-**Signing in to the admin panel.** The admin login page (`/admin/login`) has two ways in. **Sign in with your institutional account** goes through SAML and returns to the admin login page; a superadmin is then taken to the panel. A visitor already signed in to the dashboard is checked without a second login. A signed-in user who may not open the panel stays on the page and is told why: it names the address that was compared and says whether that address is on no list, or has the admin role, which does not open the panel. The username and password form is for the password admins in `ADMIN_USERS`. The SAML button is shown only when SAML is enabled.
+**Signing in to the admin panel.** The admin login page (`/admin/login`) signs in through SAML only. **Sign in with your institutional account** goes through SAML and returns to the admin login page; a superadmin is then taken to the panel. A visitor already signed in to the dashboard is checked without a second login. A signed-in user who may not open the panel stays on the page and is told why: it names the address that was compared and says whether that address is on no list, or has the admin role, which does not open the panel. There is no password login, so the admin panel is unavailable while the IdP is unreachable.
 
-When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONMENT=development` (see [Environment Configuration](../deployment/saml-setup.md#environment-configuration)), every visitor is anonymous and has the per-user data of an admin; the admin panel still requires a password admin.
+When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONMENT=development` (see [Environment Configuration](../deployment/saml-setup.md#environment-configuration)), every visitor is anonymous and has the per-user data of an admin, and the admin login page opens the admin panel without a login.
 
 ### Other Dashboard Settings
 
@@ -233,7 +230,7 @@ settings:
 
 1. **Login to admin panel:**
    - Visit https://dashboard.daic.tudelft.nl/admin/login
-   - Sign in with your institutional account (superadmin), or with a password admin account
+   - Sign in with your institutional account; the admin panel requires the superadmin role
 
 2. **Navigate to Users page:**
    - Click "Users" in the navigation menu
@@ -242,39 +239,20 @@ settings:
 3. **Add email addresses:**
    - Enter email addresses in the appropriate sections (Admin or Superadmin)
    - Click "Add" to add each email
-   - Click "Save Changes" to apply
-
-4. **Restart backend:**
-   ```bash
-   sudo systemctl restart slurm-usage-backend
-   ```
+   - Click "Save Changes" to apply; roles are looked up on each request, so no restart is needed
 
 #### Method 2: Via .env File (Alternative)
 
-1. **Via SAML:**
-   ```bash
-   # Edit .env file
-   ADMIN_EMAILS=user1@tudelft.nl,user2@tudelft.nl
-   SUPERADMIN_EMAILS=admin@tudelft.nl
+```bash
+# Edit .env file; used only while no list has been saved in the admin panel
+ADMIN_EMAILS=user1@example.org,user2@example.org
+SUPERADMIN_EMAILS=admin@example.org
 
-   # Restart backend
-   sudo systemctl restart slurm-usage-backend
-   ```
+# Restart the dashboard
+sudo systemctl restart slurm-usage-dashboard
+```
 
-2. **Via Password (Fallback):**
-   ```bash
-   # Generate secure password
-   python -c "import secrets; print(secrets.token_urlsafe(32))"
-
-   # Generate bcrypt hash
-   python -c "import bcrypt; pw = b'YOUR_PASSWORD'; print(bcrypt.hashpw(pw, bcrypt.gensalt()).decode())"
-
-   # Add to .env
-   ADMIN_USERS=username:$2b$12$...hash...
-
-   # Restart backend
-   sudo systemctl restart slurm-usage-backend
-   ```
+This is how the first superadmin is set on a new installation.
 
 ### Configuring a New Cluster
 
@@ -375,17 +353,6 @@ The sync never generates descriptions or display names. The configuration is rel
 
 ---
 
-## Access Levels
-
-| User Type | How to Configure | Access Level |
-|-----------|-----------------|--------------|
-| **Regular User** | Anyone with SAML login | View dashboard, generate personal reports |
-| **Admin** | Add email to `ADMIN_EMAILS` | Manage clusters, view all data, admin panel |
-| **Superadmin** | Add email to `SUPERADMIN_EMAILS` | Full access: create/delete clusters, rotate keys |
-| **Password Admin** | Add to `ADMIN_USERS` | Fallback access when SAML unavailable |
-
----
-
 ## Troubleshooting
 
 ### SAML users not getting admin access
@@ -393,14 +360,6 @@ The sync never generates descriptions or display names. The configuration is rel
 - The released `mail` or `eduPersonPrincipalName` must be on a list; case is ignored. The netid is compared as `<netid>@<SAML_UID_DOMAIN>` only when `SAML_UID_DOMAIN` is set (see [SAML attributes](../deployment/saml-setup.md#attribute-mapping))
 - The admin login page shows the address that was compared
 - Changes to `.env` need a restart; changes on the Users page take effect at once
-
-### Password login not working
-- Verify bcrypt hash in `ADMIN_USERS`
-- Check `ADMIN_SECRET_KEY` is set
-- Test hash generation:
-  ```bash
-  python -c "import bcrypt; print(bcrypt.checkpw(b'your-password', b'$2b$12$...'))"
-  ```
 
 ### Configuration not updating
 - Click "Reload" in admin config panel

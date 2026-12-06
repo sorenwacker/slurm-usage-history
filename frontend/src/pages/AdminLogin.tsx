@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminClient } from '../api/adminClient';
 import { authApi } from '../api/client';
 import { adminLoginState, adminSamlLoginUrl, type AdminLoginState } from '../utils/adminLogin';
 import './admin.css';
@@ -8,10 +7,7 @@ import './admin.css';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
 
 export function AdminLogin() {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const [loginState, setLoginState] = useState<AdminLoginState | null>(null);
   const navigate = useNavigate();
 
@@ -36,27 +32,12 @@ export function AdminLogin() {
         navigate('/admin/clusters');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not check the SAML session');
-        setLoginState({ kind: 'password-only' });
+        setLoginState({ kind: 'refused', notice: 'The admin panel cannot be opened until the sign-in check succeeds.' });
       }
     };
 
     checkSamlAuth();
   }, [navigate]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-
-    try {
-      await adminClient.login(username, password);
-      navigate('/admin/clusters');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Show loading while checking SAML authentication
   if (loginState === null) {
@@ -102,66 +83,10 @@ export function AdminLogin() {
           )}
 
           {loginState.kind === 'offer-saml' && (
-            <>
-              <a className="login-submit login-saml" href={adminSamlLoginUrl(API_BASE_URL, window.location.origin)}>
-                Sign in with your institutional account
-              </a>
-              <p className="login-alternative">or with a password admin account</p>
-            </>
+            <a className="login-submit login-saml" href={adminSamlLoginUrl(API_BASE_URL, window.location.origin)}>
+              Sign in with your institutional account
+            </a>
           )}
-
-          {/* Form */}
-          <form className="login-form" onSubmit={handleSubmit}>
-            {/* Username */}
-            <div className="login-form-group">
-              <label htmlFor="username" className="login-label">
-                Username
-              </label>
-              <input
-                id="username"
-                name="username"
-                type="text"
-                required
-                className="login-input"
-                placeholder="Enter your username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-
-            {/* Password */}
-            <div className="login-form-group">
-              <label htmlFor="password" className="login-label">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                className="login-input"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-
-            {/* Submit Button */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="login-submit"
-            >
-              {loading ? (
-                <>
-                  <div className="login-spinner"></div>
-                  Logging in...
-                </>
-              ) : (
-                'Sign in'
-              )}
-            </button>
-          </form>
         </div>
 
         {/* Back Link */}

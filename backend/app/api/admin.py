@@ -10,14 +10,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from ..config import default_cluster_config_path
 from ..core.admin_auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
-    authenticate_admin,
+    DEVELOPMENT_ADMIN,
     create_access_token,
+    development_without_saml,
     get_current_superadmin,
 )
 from ..core.config import get_settings
 from ..db.clusters import get_cluster_db
 from ..models.admin_models import (
-    AdminLoginRequest,
     AdminLoginResponse,
     AdminRole,
     APIKeyRotateRequest,
@@ -113,42 +113,19 @@ def ensure_cluster_yaml_config(
     logger.info(f"Created YAML configuration for cluster: {cluster_name}")
 
 
-@router.post("/login", response_model=AdminLoginResponse)
-async def admin_login(request: AdminLoginRequest):
-    """Admin login endpoint.
-
-    Authenticates admin user and returns JWT token.
-    """
-    username = authenticate_admin(request.username, request.password)
-
-    if not username:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect username or password",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(data={"sub": username}, expires_delta=access_token_expires)
-
-    # For password-based auth, default to superadmin role
-    return AdminLoginResponse(
-        access_token=access_token,
-        token_type="bearer",  # noqa: S106 - OAuth token type, not a password
-        expires_in=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-        role=AdminRole.SUPERADMIN,
-        email=None,
-    )
-
-
 @router.get("/saml-token", response_model=AdminLoginResponse)
 async def get_admin_token_from_saml(request: Request):
     """Issue an admin panel token to a SAML user who holds the superadmin role.
 
     Admins without the superadmin role are refused: the admin panel is for superadmins only.
 
+    In development with SAML off, where every page is public, every visitor gets a superadmin token.
+
     Note: This endpoint uses cookie-based SAML authentication, not Bearer token.
     """
+    if development_without_saml():
+        return _admin_token(DEVELOPMENT_ADMIN, email=None)
+
     from ..core.saml_auth import get_current_user_saml, saml_admin_identity
 
     try:
@@ -179,9 +156,14 @@ async def get_admin_token_from_saml(request: Request):
         )
 
     # The subject is the admin email so that verify_token can check it against the admin lists
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(data={"sub": email}, expires_delta=access_token_expires)
+    return _admin_token(email, email=email)
 
+
+def _admin_token(subject: str, email: str | None) -> AdminLoginResponse:
+    """A superadmin token for the admin panel; verify_token checks the subject's role on every request."""
+    access_token = create_access_token(
+        data={"sub": subject}, expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    )
     return AdminLoginResponse(
         access_token=access_token,
         token_type="bearer",  # noqa: S106 - OAuth token type, not a password

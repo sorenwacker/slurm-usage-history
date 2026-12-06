@@ -25,7 +25,6 @@ def forged(sub: str, key: str) -> str:
 def admin_config(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)  # keep the checkout's data/clusters.json out of the admin email lookup
     settings = get_settings()  # the role is looked up in the current settings on every request
-    monkeypatch.setattr(settings, "admin_users", "alice:$2b$12$notahashbutnotneededhere")
     monkeypatch.setattr(settings, "admin_emails", "")
     monkeypatch.setattr(settings, "superadmin_emails", "boss@example.com")
     # A deployment that left the placeholder in place must not sign with it
@@ -51,7 +50,7 @@ def test_configured_key_is_used_verbatim():
 
 def test_token_signed_with_placeholder_is_rejected(admin_config):
     with pytest.raises(HTTPException) as exc:
-        admin_auth.verify_token(bearer(forged("alice", PLACEHOLDER)))
+        admin_auth.verify_token(bearer(forged("boss@example.com", PLACEHOLDER)))
     assert exc.value.status_code == 401
 
 
@@ -62,7 +61,10 @@ def test_token_for_unknown_subject_is_rejected(admin_config):
 
 
 def test_tokens_for_configured_admins_are_accepted(admin_config):
-    assert admin_auth.verify_token(bearer(admin_auth.create_access_token({"sub": "alice"}))) == "alice"
+    assert (
+        admin_auth.verify_token(bearer(admin_auth.create_access_token({"sub": "boss@example.com"})))
+        == "boss@example.com"
+    )
     assert (
         admin_auth.verify_token(bearer(admin_auth.create_access_token({"sub": "Boss@example.com"})))
         == "Boss@example.com"

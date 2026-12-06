@@ -16,7 +16,6 @@ services:
       - CLUSTER_DB_PATH=/data/clusters.json
       - AUTO_REFRESH_INTERVAL=${AUTO_REFRESH_INTERVAL:-600}
       - CORS_ORIGINS=http://localhost:3100
-      - ADMIN_USERS=${ADMIN_USERS:-}
       # Unset: a random key is generated at startup and admin sessions end on restart
       - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY:-}
     volumes:

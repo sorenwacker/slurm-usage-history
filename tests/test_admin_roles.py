@@ -13,7 +13,7 @@ from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 # Admin-prefixed routes that issue the token and therefore cannot require one
-TOKEN_ISSUERS = {"/api/admin/login", "/api/admin/saml-token"}
+TOKEN_ISSUERS = {"/api/admin/saml-token"}
 # Routes outside /api/admin that belong to the admin panel
 PANEL_ROUTES_ELSEWHERE = {"/api/data/reload"}
 
@@ -62,7 +62,6 @@ def test_every_admin_panel_route_requires_a_superadmin(path, route):
 @pytest.fixture
 def roles(monkeypatch):
     settings = get_settings()
-    monkeypatch.setattr(settings, "admin_users", "")
     monkeypatch.setattr(settings, "superadmin_emails", "")
     monkeypatch.setattr(settings, "admin_emails", "boss@example.org:superadmin,analyst@example.org:admin")
     return settings
@@ -88,12 +87,6 @@ def test_an_admin_token_is_refused_on_every_admin_panel_route(roles, path, route
 
 def test_a_superadmin_token_is_accepted(roles):
     assert TestClient(app).get("/api/admin/admin-emails", headers=token_for("boss@example.org")).status_code == 200
-
-
-def test_a_password_admin_is_a_superadmin(roles):
-    roles.admin_users = "operator:$2b$12$notahashbutnotneededhere"
-
-    assert TestClient(app).get("/api/admin/admin-emails", headers=token_for("operator")).status_code == 200
 
 
 def test_a_demoted_superadmin_loses_access_before_the_token_expires(roles):
