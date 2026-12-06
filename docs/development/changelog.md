@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+- Legacy `API_KEYS`. They were not bound to a cluster, so a holder could write any cluster's history and create clusters by naming them. Every upload now needs a per-cluster key from the admin panel; move an agent that uses a legacy key to a deploy key first. `API_KEYS` in `.env` is now ignored; delete it
+
 ## [0.8.3] - 2026-12-06
 
 ### Removed
