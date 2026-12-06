@@ -71,8 +71,8 @@ def test_hostname_of_another_cluster_is_rejected(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("hostname", ["../outside", "a/b", "..", ".hidden"])
-def test_hostname_with_path_components_is_rejected_for_legacy_keys(tmp_path, monkeypatch, hostname):
-    client, _ = make_client(tmp_path, monkeypatch, "unknown")
+def test_hostname_with_path_components_is_rejected(tmp_path, monkeypatch, hostname):
+    client, _ = make_client(tmp_path, monkeypatch, "DAIC")
 
     response = client.post("/api/data/ingest", json={"hostname": hostname, "jobs": [JOB]})
 
@@ -81,11 +81,12 @@ def test_hostname_with_path_components_is_rejected_for_legacy_keys(tmp_path, mon
     assert not (tmp_path.parent / "outside").exists()
 
 
-def test_legacy_key_may_name_any_plain_cluster(tmp_path, monkeypatch):
+def test_a_cluster_named_unknown_writes_only_its_own_history(tmp_path, monkeypatch):
+    # "unknown" used to mark keys from API_KEYS, which could name any cluster
     client, db = make_client(tmp_path, monkeypatch, "unknown")
 
-    response = client.post("/api/data/ingest", json={"hostname": "DAIC (new)", "jobs": [JOB]})
+    response = client.post("/api/data/ingest", json={"hostname": "DAIC", "jobs": [JOB]})
 
-    assert response.status_code == 200, response.text
-    assert files_under(tmp_path) == ["DAIC (new)/data/jobs_2026.parquet"]
-    assert db.calls == [("DAIC (new)", 1)]
+    assert response.status_code == 403, response.text
+    assert files_under(tmp_path) == []
+    assert db.calls == []

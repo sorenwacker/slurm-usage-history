@@ -53,9 +53,6 @@ When `ENABLE_SAML` is not `true`, which the dashboard allows only with `ENVIRONM
 ### Other Dashboard Settings
 
 ```bash
-# Legacy API keys for agent data uploads (comma-separated); prefer per-cluster keys
-API_KEYS=legacy-key-1,legacy-key-2
-
 # Data storage path
 DATA_PATH=/data/slurm-usage-history
 

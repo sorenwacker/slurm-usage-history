@@ -20,10 +20,6 @@ class Settings(BaseSettings):
     api_version: str = "1.0.0"
     api_prefix: str = "/api"
 
-    # Security (comma-separated string)
-    api_keys: str = ""
-    secret_key: str = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - placeholder default
-
     admin_secret_key: str | None = None  # no default: see admin_auth.resolve_signing_key
 
     # SAML-based admin emails (comma-separated: email:role)
@@ -43,12 +39,6 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3100"
 
     model_config = SettingsConfigDict(env_file=".env", case_sensitive=False, extra="ignore")
-
-    def get_api_keys(self) -> list[str]:
-        """Parse API keys from comma-separated string."""
-        if not self.api_keys:
-            return []
-        return [key.strip() for key in self.api_keys.split(",") if key.strip()]
 
     def get_cors_origins(self) -> list[str]:
         """Parse CORS origins from comma-separated string."""
