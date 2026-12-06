@@ -10,6 +10,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - The password login: `ADMIN_USERS`, `/api/admin/login`, the username and password form and `backend/create_admin.py`. Superadmins sign in through SAML; the first superadmin comes from `SUPERADMIN_EMAILS`. With `ENVIRONMENT=development` and SAML off, the admin login page opens the admin panel without a login. `ADMIN_USERS` in `.env` is now ignored; delete it
 
+### Fixed
+- The cluster table's action buttons line up: Delete no longer shifts with the Activate or Deactivate label, Open has no underline, and the buttons are centred in taller rows
+
 ## [0.8.2] - 2026-12-05
 
 ### Security
