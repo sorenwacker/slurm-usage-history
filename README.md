@@ -17,11 +17,10 @@ Web dashboard for SLURM cluster usage analytics powered by DuckDB. It answers wh
 Try the dashboard with synthetic demo data in 3 steps:
 
 ```bash
-# 1. Start the dashboard without login (development: every page is public)
-#    and with a password admin; create the hash with backend/create_admin.py
-ENVIRONMENT=development ADMIN_USERS='admin:<bcrypt hash>' docker-compose up -d
+# 1. Start the dashboard without login (development: every page and the admin panel are public)
+ENVIRONMENT=development docker-compose up -d
 
-# 2. Open http://localhost:3100/admin/clusters and log in as that admin
+# 2. Open http://localhost:3100/admin/login, which opens the admin panel without a login
 
 # 3. Click "Create Demo" button to generate 2 years of synthetic data
 ```
@@ -71,7 +70,7 @@ Access the admin panel at **http://localhost:8100/admin/login** to:
 - **User Management**: Control access and view user activity
 - **API Key Rotation**: Manage and rotate authentication keys for data submission agents
 
-Default admin credentials can be configured via environment variables or SAML.
+Admins sign in through SAML; the admin panel requires the superadmin role (see the documentation's Roles and access section).
 
 ### Cluster Agent Setup
 
