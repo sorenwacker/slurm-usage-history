@@ -7,7 +7,6 @@ services:
     ports:
       - 8100:8100
     environment:
-      - API_KEYS=${API_KEYS}
       # Production rules unless ENVIRONMENT=development; under them the backend requires ENABLE_SAML=true
       - ENVIRONMENT=${ENVIRONMENT:-production}
       - ENABLE_SAML=${ENABLE_SAML:-false}

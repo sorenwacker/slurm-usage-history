@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from slurm_usage_history.history_files import HistoryFileError, merge_into_year_file
 
 from ..core.admin_auth import get_current_superadmin
-from ..core.auth import LEGACY_KEY_CLUSTER, verify_api_key
+from ..core.auth import verify_api_key
 from ..core.config import get_settings
 from ..core.safe_paths import path_within, single_path_component
 from ..datastore_singleton import get_datastore
@@ -28,8 +28,7 @@ async def ingest_data(
     """Ingest job data for the cluster that owns the API key.
 
     Jobs are stored as parquet files under the key's cluster directory. A body
-    hostname that names another cluster is rejected; a legacy key from
-    ``API_KEYS`` is not bound to a cluster and may name any plain cluster.
+    hostname that names another cluster is rejected.
 
     Args:
         request: Data ingestion request containing hostname and job records
@@ -39,14 +38,11 @@ async def ingest_data(
         DataIngestionResponse with ingestion status
     """
     hostname = single_path_component(request.hostname, "hostname")
-    if key_cluster == LEGACY_KEY_CLUSTER:
-        cluster_name = hostname
-    elif hostname.lower() == key_cluster.lower():
-        cluster_name = key_cluster
-    else:
+    if hostname.lower() != key_cluster.lower():
         raise HTTPException(
             status_code=403, detail=f"API key belongs to cluster '{key_cluster}', not '{request.hostname}'"
         )
+    cluster_name = key_cluster
     data_dir = path_within(Path(settings.data_path), cluster_name, "data")
 
     try:
