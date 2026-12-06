@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-06
+
 ### Removed
 - The password login: `ADMIN_USERS`, `/api/admin/login`, the username and password form and `backend/create_admin.py`. Superadmins sign in through SAML; the first superadmin comes from `SUPERADMIN_EMAILS`. With `ENVIRONMENT=development` and SAML off, the admin login page opens the admin panel without a login. `ADMIN_USERS` in `.env` is now ignored; delete it
 
