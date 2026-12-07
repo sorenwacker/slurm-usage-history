@@ -37,7 +37,7 @@ HISTORY = [
 
 def test_changes_are_grouped_per_day_and_billing_only_periods_are_not_marked():
     assert hardware_changes(HISTORY) == [
-        {"date": "2026-10-02", "label": "Cluster starts: 29 nodes, 1,152 CPUs, 60 GPUs, 15,500 GB memory"},
+        {"date": "2026-10-02", "label": "Accounting record starts: 29 nodes, 1,152 CPUs, 60 GPUs, 15,500 GB memory"},
         {"date": "2026-11-13", "label": "+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111, memory 15,500 → 27,500 GB"},
     ]
 
@@ -51,7 +51,7 @@ def test_a_shrinking_cluster_is_labelled_as_such():
 def test_gpus_are_left_out_where_they_were_not_recorded():
     without = [{**period, "gpus": None} for period in HISTORY[1:]]
 
-    assert hardware_changes(without)[0]["label"] == "Cluster starts: 29 nodes, 1,152 CPUs, 15,500 GB memory"
+    assert hardware_changes(without)[0]["label"] == "Accounting record starts: 29 nodes, 1,152 CPUs, 15,500 GB memory"
     assert "GPUs" not in hardware_changes(without)[1]["label"]
 
 
