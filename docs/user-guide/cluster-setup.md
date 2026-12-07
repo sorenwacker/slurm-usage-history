@@ -219,6 +219,8 @@ crontab -l
 tail -f ~/agent.log
 ```
 
+The job upload and the configuration sync fail independently: a failed sync is logged and the jobs are still uploaded, so a cluster can keep receiving data while its configuration ages. Check both on the admin cluster page (Overview): *Data status* shows the last submission, *Sync status* the time of the last `sync-config`. With `--sync-config` in the cron line the last sync is at most a day old; if it is older, `~/agent.log` names the cause. An outdated configuration leaves added nodes out of the capacity and keeps the old hardware of changed nodes in it (see [Utilization](utilization.md)).
+
 **Advantages of this approach:**
 - No NFS required
 - HTTPS encryption

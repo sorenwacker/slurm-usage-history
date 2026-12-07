@@ -9,6 +9,8 @@ The "Usage by Node" charts and the gauges compare **allocated** resource-hours w
 - Per job: allocated CPUs, GPUs, requested memory, elapsed time, and the list of nodes it ran on.
 - Per node: capacity from `clusters.yaml` as written by `slurm-dashboard sync-config` (`hardware.cpu.cores`, `hardware.gpus[].count`, `hardware.ram.total_gb`).
 
+The configuration holds one capacity per node, the one reported by the last sync, and it is used for every date range: after a node is added or its hardware changes, past ranges are normalized with the new hardware as well, and while the configuration is outdated, current ranges are normalized with the old hardware.
+
 ## Per-node resource-hours
 
 For each job and each node in its node list:
