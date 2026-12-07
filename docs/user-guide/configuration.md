@@ -303,6 +303,8 @@ A cluster is **active**, **inactive** or **archived**; the cluster list shows th
 
 A status change takes effect in the dashboard's cluster selector at once, without a restart.
 
+The cluster list marks an active cluster whose last configuration sync is more than 7 days old ("Config synced N days ago") or that never synced ("Config never synced"), because a failed sync does not stop the job uploads.
+
 ### Default Cluster
 
 A superadmin can mark one cluster as the default on the cluster list. The dashboard opens on this cluster; a cluster chosen in the sidebar replaces it until the page is reloaded. Without a default, or when the default is inactive or deleted, the dashboard opens on the first cluster in the list. The default can be an archived cluster.

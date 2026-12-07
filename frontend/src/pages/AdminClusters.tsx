@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { adminClient, type Cluster } from '../api/adminClient';
 import { AdminLayout } from '../components/AdminLayout';
 import { clusterStatus, statusActions, type ClusterStatus, type StatusAction } from '../utils/clusterStatus';
+import { configSyncWarning } from '../utils/configSync';
 
 const STATUS_LABEL: Record<ClusterStatus, string> = { active: 'Active', inactive: 'Inactive', archived: 'Archived' };
 const STATUS_BADGE: Record<ClusterStatus, string> = { active: 'cp-badge-ok', inactive: 'cp-badge-danger', archived: 'cp-badge-info' };
@@ -243,6 +244,10 @@ export function AdminClusters() {
                         {STATUS_LABEL[clusterStatus(cluster)]}
                       </span>
                       {cluster.id === defaultClusterId && <span className="cp-badge cp-badge-ok">Default</span>}
+                      {(() => {
+                        const warning = configSyncWarning(clusterStatus(cluster), cluster.last_config_sync, new Date());
+                        return warning && <div className="cp-inline-error">{warning}</div>;
+                      })()}
                     </td>
                     <td>
                       <div>{cluster.total_jobs_submitted.toLocaleString()} jobs via API</div>
