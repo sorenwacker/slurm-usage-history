@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-07
+
+### Added
+- A cluster hardware card in the summary row: nodes, CPUs, GPUs and memory at the end of the selected range from the capacity history, with the number of hardware changes in the range; without a history, the totals of the last configuration sync
+- An allocation-over-time chart in the CPU, GPU and memory sections: the gauge computed per binning period, each period divided by the capacity SLURM recorded for it
+
+### Fixed
+- Weekly binning returned a server error: the CPU, GPU and memory usage timelines relabelled weeks with pandas `W-MON` (weeks ending on Monday, so Tuesday timestamps) while every other chart used Monday strings. Period labels are now also derived from the job times when reading, replacing timestamp labels that older files stored
+
 ### Changed
 - The Python package is renamed from `slurm-dashboard` to `slurm-usage-history`, the repository's name, because `slurm-dashboard` on PyPI belongs to another project. The commands stay `slurm-dashboard`, `slurm-dashboard-server` and `slurm-dashboard-wait-times`, so cron lines and config files are unchanged. Agents installed with uv under the old name need one reinstall: `uv tool uninstall slurm-dashboard`, then install `slurm-usage-history[agent]` from the repository (see Cluster Setup)
 
