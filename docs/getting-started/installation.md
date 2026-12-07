@@ -78,7 +78,7 @@ slurm-dashboard run --config config.json
 **Automated Collection (cron):**
 ```bash
 # Add to crontab: daily at 2 AM, keeping the cluster configuration synced
-0 2 * * * $HOME/.local/bin/slurm-dashboard run --config $HOME/config.json --sync-config >> $HOME/agent.log 2>&1
+0 2 * * * $HOME/.local/bin/slurm-dashboard run --config $HOME/config.json >> $HOME/agent.log 2>&1
 ```
 
 See the [Cluster Setup Guide](../user-guide/cluster-setup.md) for the full setup.
