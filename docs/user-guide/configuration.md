@@ -291,6 +291,16 @@ Per-entry edits use `PATCH /api/admin/clusters/by-name/<name>/nodes/<node>`, `/p
 
 The demo cluster (Create demo cluster on the Clusters page) is replaced each time it is generated. The API has no endpoint that deletes a cluster's data directory; delete a cluster's data on the server's file system.
 
+### Cluster Status
+
+A cluster is **active**, **inactive** or **archived**; the cluster list shows the status and the buttons to change it.
+
+- **Active**: the agent's key is accepted and the cluster appears in the dashboard's cluster selector.
+- **Inactive**: uploads are refused and the cluster is hidden from the dashboard, but its keys are kept. Activating it again resumes uploads with the same key. Use this to pause a cluster temporarily or to hide a test cluster.
+- **Archived**: for a decommissioned cluster. Archiving deletes the cluster's API key hash and any unused deploy key, so no agent can upload to it. Its history stays visible in the dashboard, marked "(archived)" in the cluster selector and listed after the active clusters. An archived cluster has no key to rotate and no deploy key can be generated for it; it cannot be activated or deactivated. Restoring it makes it active again without a key; to resume uploads, generate a deploy key and run `setup` on the cluster again.
+
+A status change takes effect in the dashboard's cluster selector at once, without a restart.
+
 ### Cluster Without Configuration
 
 When a cluster record exists without a `clusters.yaml` entry (for example after a failed creation), the cluster page reports it and offers to create a default entry; it never shows another cluster's configuration in its place.
