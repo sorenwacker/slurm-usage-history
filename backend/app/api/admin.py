@@ -1,13 +1,13 @@
 """Admin API endpoints for cluster and API key management."""
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import yaml
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from ..config import default_cluster_config_path
+from ..config import default_cluster_config_path, get_cluster_config
 from ..core.admin_auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
     ADMIN_SESSION_COOKIE,
@@ -32,6 +32,7 @@ from ..models.admin_models import (
     ClusterUpdate,
     DefaultClusterRequest,
 )
+from ..services.cluster_config_store import ClusterConfigStore
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +185,7 @@ def _admin_token(request: Request, response: Response, subject: str, email: str 
     )
 
 
-def _cluster_response(cluster: dict) -> ClusterResponse:
+def _cluster_response(cluster: dict, last_config_sync: datetime | None = None) -> ClusterResponse:
     """The admin panel's view of a cluster record; the full API key is present only in the response that issued it."""
     return ClusterResponse(
         id=cluster["id"],
@@ -197,6 +198,7 @@ def _cluster_response(cluster: dict) -> ClusterResponse:
         api_key_created=cluster["api_key_created"],
         active=cluster["active"],
         archived=cluster.get("archived", False),
+        last_config_sync=last_config_sync,
         created_at=cluster["created_at"],
         updated_at=cluster["updated_at"],
         last_submission=cluster.get("last_submission"),
@@ -232,8 +234,14 @@ async def list_clusters(_admin: str = Depends(get_current_superadmin)):
     """
     db = get_cluster_db()
     clusters = db.get_all_clusters()
+    config = ClusterConfigStore(get_cluster_config().config_path).read().get("clusters") or {}
 
-    cluster_responses = [_cluster_response(c) for c in clusters]
+    def last_sync(name: str) -> datetime | None:
+        # YAML gives an unquoted ISO timestamp as a datetime and a quoted one as a string
+        value = ((config.get(name) or {}).get("metadata") or {}).get("last_hardware_sync")
+        return datetime.fromisoformat(value) if isinstance(value, str) else value
+
+    cluster_responses = [_cluster_response(c, last_sync(c["name"])) for c in clusters]
 
     return ClusterListResponse(
         clusters=cluster_responses, total=len(cluster_responses), default_cluster_id=db.default_cluster_id()

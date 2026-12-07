@@ -44,6 +44,7 @@ class ClusterResponse(BaseModel):
     api_key_created: datetime
     active: bool
     archived: bool = False
+    last_config_sync: datetime | None = None  # from clusters.yaml; only in the cluster list
     created_at: datetime
     updated_at: datetime
     last_submission: datetime | None = None
