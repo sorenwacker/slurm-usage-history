@@ -1,4 +1,4 @@
-FROM php:8.1-apache
+FROM php:8.1-apache@sha256:72f0c0134922985022d55a39b0390d35dc7a10e961aa6c44fa35b4c3102f4268
 
 # Install dependencies
 RUN apt-get update && apt-get install -y \
@@ -12,7 +12,10 @@ RUN apt-get update && apt-get install -y \
 
 # Install SimpleSAMLphp
 WORKDIR /var/www
-RUN curl -L https://github.com/simplesamlphp/simplesamlphp/releases/download/v2.1.6/simplesamlphp-2.1.6.tar.gz | tar xz \
+# SHA-256 of the slim release as published in the v2.1.6 release notes
+RUN curl -fsSL -o simplesamlphp.tar.gz https://github.com/simplesamlphp/simplesamlphp/releases/download/v2.1.6/simplesamlphp-2.1.6.tar.gz \
+    && echo "cb12afdeb3e70bcd88e6ab103976dbff75ae79eb70120dbeaa9aa8b7666cdb8e  simplesamlphp.tar.gz" | sha256sum -c - \
+    && tar xzf simplesamlphp.tar.gz && rm simplesamlphp.tar.gz \
     && mv simplesamlphp-* simplesamlphp
 
 # Configure Apache

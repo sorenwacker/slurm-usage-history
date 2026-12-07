@@ -1,27 +1,42 @@
-FROM python:3.11-slim
+# The dashboard image: the backend serves the built frontend and the API on port 8100, as in production
+# (docs/getting-started/installation.md, Container image). Base images are pinned by digest.
+
+FROM node:22-alpine@sha256:4e5e4d771c83a7427bf92fa7706b43a3bb0e0374ff2583319a4af2e46e05e694 AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# Empty: the build calls the API on its own origin, overriding any VITE_API_URL in a local .env file
+ENV VITE_API_URL=""
+RUN npm run build
+
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+COPY --from=ghcr.io/astral-sh/uv:0.13.5@sha256:32a7bb39b496babbd997b0a39a4d66c126bdaf5661b302bf6f06abda8deca6ff /uv /usr/local/bin/uv
 
 WORKDIR /app
-
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
-
-# Copy dependency files
 COPY pyproject.toml uv.lock README.md ./
 COPY _version.py ./_version.py
-
-# Copy source code
 COPY src ./src
 COPY backend ./backend
 COPY scripts ./scripts
 
-# Set version for setuptools-scm
 ENV SETUPTOOLS_SCM_PRETEND_VERSION=1.0.0
+RUN uv sync --frozen --no-dev --extra web
+COPY --from=frontend /frontend/dist ./frontend/dist
 
-# Install dependencies with web extras (for FastAPI/uvicorn)
-RUN uv sync --frozen --no-dev --all-extras
+# COPY keeps the checkout's modes; make the code readable by the unprivileged user whatever they were
+RUN chmod -R a+rX /app/src /app/backend /app/scripts /app/frontend
 
-# Expose port
+# Unprivileged user; /data is the volume for history, the cluster database and clusters.yaml
+RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin dashboard \
+    && mkdir -p /data && chown dashboard /data
+USER dashboard
+
+ENV DATA_PATH=/data \
+    CLUSTER_DB_PATH=/data/clusters.json \
+    CLUSTER_CONFIG_PATH=/data/clusters.yaml \
+    FORWARDED_ALLOW_IPS=127.0.0.1
 EXPOSE 8100
 
-# Run the application
-CMD ["uv", "run", "python", "backend/run.py"]
+# No auto-reload; X-Forwarded-* is trusted only from FORWARDED_ALLOW_IPS
+CMD ["/app/.venv/bin/uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8100", "--proxy-headers"]
