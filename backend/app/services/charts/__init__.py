@@ -24,7 +24,7 @@ from .distribution_generators import (
     generate_waiting_times_stacked,
     generate_waiting_times_trends,
 )
-from .hardware_changes import hardware_changes
+from .hardware_changes import cluster_hardware, hardware_changes
 from .node_generators import (
     generate_node_usage,
 )
@@ -38,6 +38,7 @@ from .timeline_generators import (
 )
 
 __all__ = [
+    "cluster_hardware",
     # Helpers
     "format_account_name",
     "format_accounts_in_df",

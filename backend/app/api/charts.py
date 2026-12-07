@@ -22,6 +22,7 @@ from ..core.errors import server_error
 from ..core.saml_auth import get_current_user_saml, refuse_per_user_request
 from ..models.data_models import FilterRequest
 from ..services.charts import (
+    cluster_hardware,
     format_accounts_in_df,
     generate_active_users_distribution,
     generate_active_users_over_time,
@@ -224,9 +225,15 @@ async def get_aggregated_charts(
             columns=CHART_COLUMNS,
         )
         df = _submitted_in_range(overlap_df, request.start_date, request.end_date)
+        hardware = cluster_hardware(
+            get_cluster_config().get_capacity_history(request.hostname),
+            get_cluster_config().get_all_node_capacities(request.hostname),
+            request.start_date,
+            request.end_date,
+        )
 
         if df.empty:
-            return _empty_charts_response()
+            return {**_empty_charts_response(), "cluster_hardware": hardware}
 
         # Apply account formatting if requested
         if request.account_segments:
@@ -252,6 +259,7 @@ async def get_aggregated_charts(
 
         charts_data = {
             "hardware_changes": hardware_changes(get_cluster_config().get_capacity_history(request.hostname)),
+            "cluster_hardware": hardware,
             "summary": _generate_summary(df),
             "cpu_usage_over_time": generate_cpu_usage_over_time(df, period_type, color_by),
             "gpu_usage_over_time": generate_gpu_usage_over_time(df, period_type, color_by),
