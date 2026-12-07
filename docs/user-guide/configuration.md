@@ -25,7 +25,7 @@ ADMIN_SECRET_KEY=your-random-secret-key-here
 
 `ADMIN_SECRET_KEY` has no built-in default. When it is unset, empty, or still the placeholder from older example files, the server generates a random key at startup and logs a warning; admin sessions then end on every restart. Set it in production. An admin token is only accepted while its subject has the superadmin role on the admin lists; the role is looked up on each request. There is no password login: superadmins sign in through SAML, and the first superadmin comes from `SUPERADMIN_EMAILS` (see [SAML setup](../deployment/saml-setup.md#admin-user-configuration)).
 
-The admin token is set by `/api/admin/saml-token` as the cookie `admin_session` (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, path `/api/admin`, valid 24 hours). It is never in a response body or in the page's storage, so a script running in the page cannot read it. Admin requests are authenticated by this cookie only; an `Authorization` header is ignored. `SameSite=Strict` keeps the browser from sending the cookie with requests started on other sites. Signing out through `/saml/logout` deletes it.
+The admin token is set by `/api/admin/saml-token` as the cookie `admin_session` (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, path `/api`, which covers the admin routes and the admin data reload at `/api/data/reload`, valid 24 hours). It is never in a response body or in the page's storage, so a script running in the page cannot read it. Admin requests are authenticated by this cookie only; an `Authorization` header is ignored. `SameSite=Strict` keeps the browser from sending the cookie with requests started on other sites. Signing out through `/saml/logout` deletes it.
 
 #### SAML-based Access
 ```bash
