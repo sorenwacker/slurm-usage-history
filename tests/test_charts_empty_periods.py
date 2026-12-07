@@ -110,3 +110,14 @@ def test_trend_without_any_measured_period_carries_every_statistic_as_gaps(monke
     assert trend["x"] == DAYS
     for name in ("mean", "median", "max", "p25", "p50", "p75", "p90", "p95", "p99"):
         assert trend["stats"][name] == [None] * len(DAYS)
+
+
+def test_weekly_charts_are_labelled_with_the_monday_of_each_week(client):
+    response = client.post(
+        "/api/charts",
+        json={"hostname": "test", "start_date": "2026-09-14", "end_date": "2026-09-27", "period_type": "week"},
+    )
+
+    assert response.status_code == 200, response.text
+    for key in ("cpu_usage_over_time", "gpu_usage_over_time", "jobs_over_time"):
+        assert response.json()[key]["x"] == ["2026-09-14", "2026-09-21"], key
