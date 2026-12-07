@@ -10,7 +10,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # Install from GitLab
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Collect data (on cluster; deploy key comes from the admin panel)
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url http://localhost:8100
@@ -46,13 +46,13 @@ source .venv/bin/activate
 **From GitLab:**
 ```bash
 # With pip - everything (agent + web)
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # With uv (faster)
-uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+uv pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # For cluster agent only
-pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+pip install "slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 ```
 
 **Note:** Remember to activate the virtual environment before running commands:

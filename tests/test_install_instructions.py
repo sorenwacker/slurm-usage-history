@@ -37,8 +37,15 @@ def install_commands(path: Path) -> list[tuple[int, str]]:
     ]
 
 
+PACKAGE = "slurm-usage-history"
+
+
 def from_this_project(command: str) -> bool:
-    return REPOSITORY in command or ".whl" in command or re.search(r"-e\s+[\"']?\.", command) is not None
+    """A wheel, the checkout, or the repository URL with the package named slurm-usage-history (if named at all)."""
+    if ".whl" in command or re.search(r"-e\s+[\"']?\.", command):
+        return True
+    names = re.findall(r"(?:^|[\s'\"=])(slurm[-_][a-z-]+)\[", command)
+    return REPOSITORY in command and all(name == PACKAGE for name in names)
 
 
 @pytest.mark.parametrize("path", TEXT_FILES, ids=lambda p: str(p.relative_to(ROOT)))
@@ -74,6 +81,8 @@ def test_nothing_links_to_the_other_projects_pypi_page(path):
         "uv tool install --python 3.12 'slurm-dashboard[agent]'",
         "pip install --index-url https://test.pypi.org/simple/ slurm-dashboard[web]",
         'pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"',
+        'pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"',
+        "pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-dashboard[agent]'",
     ],
 )
 def test_the_gate_catches_installs_from_elsewhere(tmp_path, command):
@@ -88,3 +97,19 @@ def test_the_gate_ignores_prose_about_the_tools(tmp_path):
     doc.write_text("`uv tool install` creates an environment and puts `slurm-dashboard` on your PATH\n")
 
     assert install_commands(doc) == []
+
+
+def test_the_package_is_named_after_the_repository_and_keeps_its_commands():
+    import tomllib
+
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+
+    assert project["name"] == PACKAGE
+    assert {"slurm-dashboard", "slurm-dashboard-server", "slurm-dashboard-wait-times"} <= set(project["scripts"])
+    assert all(PACKAGE + "[" in r for r in project["optional-dependencies"]["all"] if r.startswith("slurm"))
+
+
+def test_the_admin_panel_shows_the_renamed_package():
+    panel = (ROOT / "frontend" / "src" / "pages" / "cluster" / "CredentialsPanel.tsx").read_text()
+
+    assert f"const AGENT_PACKAGE = '{PACKAGE}[agent]';" in panel

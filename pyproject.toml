@@ -1,5 +1,5 @@
 [project]
-name = "slurm-dashboard"
+name = "slurm-usage-history"
 dynamic = ["version"]
 authors = [
   { name = "Sören Wacker", email = "s.wacker@gmail.com" },
@@ -95,7 +95,7 @@ docs = [
 
 # Everything (agent + web + data processing)
 all = [
-  "slurm-dashboard[agent,web,data]",
+  "slurm-usage-history[agent,web,data]",
 ]
 
 [project.urls]

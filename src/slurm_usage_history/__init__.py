@@ -11,13 +11,9 @@ from importlib.metadata import Distribution, version
 
 def _is_editable() -> bool:
     try:
-        dist = Distribution.from_name("slurm-dashboard")
+        dist = Distribution.from_name("slurm-usage-history")
     except Exception:
-        # Fallback to old name for backward compatibility
-        try:
-            dist = Distribution.from_name("slurm-usage-history")
-        except Exception:
-            return False
+        return False
 
     if sys.version_info >= (3, 13):
         if dist.origin is None:

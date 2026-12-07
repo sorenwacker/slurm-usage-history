@@ -1,6 +1,6 @@
 # Packaging Guide
 
-This guide explains how to build the slurm-dashboard package. It is not published to PyPI, where the name `slurm-dashboard` belongs to another project (andropar/slurmboard); install from the GitLab repository or a wheel built here.
+This guide explains how to build the `slurm-usage-history` package. It is not published to PyPI; install from the GitLab repository or a wheel built here.
 
 ## Package Structure
 
@@ -45,14 +45,14 @@ uv build
 ```
 
 This creates:
-- `dist/slurm_dashboard-X.Y.Z-py3-none-any.whl` - Wheel with frontend included
+- `dist/slurm_usage_history-X.Y.Z-py3-none-any.whl` - Wheel with frontend included
 - `dist/slurm-dashboard-X.Y.Z.tar.gz` - Source distribution
 
 ### 3. Verify Package Contents
 
 ```bash
 # Check wheel contents
-unzip -l dist/slurm_dashboard-*.whl | grep static
+unzip -l dist/slurm_usage_history-*.whl | grep static
 
 # Should show:
 # backend/app/static/index.html
@@ -116,7 +116,7 @@ See `backend/app/main.py` for implementation.
 Check if static files are in the wheel:
 
 ```bash
-unzip -l dist/slurm_dashboard-*.whl | grep static
+unzip -l dist/slurm_usage_history-*.whl | grep static
 ```
 
 If missing, ensure:
@@ -163,7 +163,7 @@ git push origin v0.3.0
 python -m build
 
 # 6. Test locally
-pip install dist/slurm_dashboard-0.3.0-py3-none-any.whl[web]
+pip install dist/slurm_usage_history-0.3.0-py3-none-any.whl[web]
 uvicorn backend.app.main:app --port 8100
 
 ```
