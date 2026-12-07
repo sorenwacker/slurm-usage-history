@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Weekly, monthly and yearly charts failed with a server error for data stored without period columns, such as the demo cluster's: the datastore labelled the periods differently from upload and from the chart axis. Both now use one derivation
+
 ### Added
 - The agent's configuration sync uploads the cluster's capacity history from SLURM accounting (`sacctmgr show event event=cluster`) in full on every sync, and the dashboard stores it per cluster
 - The cluster gauges use the capacity SLURM recorded for each period of the range, so past ranges keep their old hardware; clusters without a history use the last sync, and the caption says which
