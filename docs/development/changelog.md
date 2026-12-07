@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.9] - 2026-12-07
+
 ### Fixed
 - Weekly, monthly and yearly charts failed with a server error for data stored without period columns, such as the demo cluster's: the datastore labelled the periods differently from upload and from the chart axis. Both now use one derivation
 
