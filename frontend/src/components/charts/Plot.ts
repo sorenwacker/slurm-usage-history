@@ -9,11 +9,17 @@ import scatter from 'plotly.js/lib/scatter';
 import pie from 'plotly.js/lib/pie';
 import indicator from 'plotly.js/lib/indicator';
 import { withLocalOnlyConfig } from './plotConfig';
+import { escapeTraceText } from './plotText';
 
 Plotly.register([bar, scatter, pie, indicator]);
 
 const PlotlyPlot = createPlotlyComponent(Plotly);
 
-const Plot = (props: PlotProps) => createElement(PlotlyPlot, { ...props, config: withLocalOnlyConfig(props.config) });
+const Plot = (props: PlotProps) =>
+  createElement(PlotlyPlot, {
+    ...props,
+    data: props.data.map(escapeTraceText),
+    config: withLocalOnlyConfig(props.config),
+  });
 
 export default Plot;
