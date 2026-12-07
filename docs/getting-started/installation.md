@@ -6,7 +6,7 @@ Modern web dashboard for SLURM cluster usage analytics with DuckDB-powered data 
 
 ### From GitLab
 
-Install from the GitLab repository as shown. The name `slurm-dashboard` on PyPI belongs to an unrelated project, so installing it by name alone, without the repository URL, installs someone else's code.
+Install from the GitLab repository as shown. The name `slurm-dashboard` on PyPI belongs to another project ([andropar/slurmboard](https://github.com/andropar/slurmboard), a Flask app for managing Slurm jobs), so installing it by name alone, without the repository URL, installs that software instead of this dashboard.
 
 **With pip:**
 ```bash
