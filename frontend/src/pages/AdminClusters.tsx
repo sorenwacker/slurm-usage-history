@@ -8,7 +8,7 @@ const STATUS_LABEL: Record<ClusterStatus, string> = { active: 'Active', inactive
 const STATUS_BADGE: Record<ClusterStatus, string> = { active: 'cp-badge-ok', inactive: 'cp-badge-danger', archived: 'cp-badge-info' };
 const ACTION_LABEL: Record<StatusAction, string> = { activate: 'Activate', deactivate: 'Deactivate', archive: 'Archive', restore: 'Restore' };
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
+import { API_BASE_URL } from '../api/baseUrl';
 
 export function AdminClusters() {
   const [clusters, setClusters] = useState<Cluster[]>([]);

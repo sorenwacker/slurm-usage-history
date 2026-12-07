@@ -2,7 +2,7 @@
  * API client for admin endpoints
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
+import { API_BASE_URL } from './baseUrl';
 
 export interface ClusterCreate {
   name: string;

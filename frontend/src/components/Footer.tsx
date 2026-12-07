@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { API_BASE_URL } from '../api/baseUrl';
 import { apiDocsUrl } from '../utils/apiDocs';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
-  const docsUrl = apiDocsUrl(import.meta.env.DEV, import.meta.env.VITE_API_URL || '');
+  const docsUrl = apiDocsUrl(import.meta.env.DEV, API_BASE_URL);
   const [version, setVersion] = useState<string>('');
 
   useEffect(() => {

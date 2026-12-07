@@ -1,7 +1,7 @@
 import { adminClient } from './adminClient';
 import type { AccountEntry, ClusterEntry, ClusterIdentity, ClusterStatus, NodeEntry, PartitionEntry } from '../pages/cluster/types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
+import { API_BASE_URL } from './baseUrl';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
