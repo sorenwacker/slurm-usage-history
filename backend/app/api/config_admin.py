@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..config import get_cluster_config, reload_cluster_config
 from ..core.admin_auth import get_current_superadmin
+from ..core.errors import server_error
 
 router = APIRouter()
 
@@ -33,7 +34,7 @@ async def get_configuration(_admin: str = Depends(get_current_superadmin)):
             "settings": config.config.get("settings", {}),
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error loading configuration: {e!s}") from e
+        raise server_error(operation="Error loading configuration", error=e) from e
 
 
 @router.get("/config/{cluster_name}")
@@ -57,7 +58,7 @@ async def get_cluster_configuration(cluster_name: str, _admin: str = Depends(get
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error loading cluster configuration: {e!s}") from e
+        raise server_error(operation="Error loading cluster configuration", error=e) from e
 
 
 @router.post("/config/reload")
@@ -79,7 +80,7 @@ async def reload_configuration(_admin: str = Depends(get_current_superadmin)):
             "clusters": clusters,
         }
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error reloading configuration: {e!s}") from e
+        raise server_error(operation="Error reloading configuration", error=e) from e
 
 
 @router.put("/config")
@@ -133,7 +134,7 @@ async def update_configuration(config_data: dict[str, Any], _admin: str = Depend
             shutil.copy2(backup_path, config_path)
             reload_cluster_config()
 
-        raise HTTPException(status_code=500, detail=f"Error updating configuration: {e!s}") from e
+        raise server_error(operation="Error updating configuration", error=e) from e
 
 
 @router.post("/generate-demo-cluster")
@@ -339,10 +340,7 @@ async def generate_demo_cluster(_admin: str = Depends(get_current_superadmin)):
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
-
-        detail = f"Error generating demo cluster: {e!s}\n{traceback.format_exc()}"
-        raise HTTPException(status_code=500, detail=detail) from e
+        raise server_error(operation="Error generating demo cluster", error=e) from e
 
 
 @router.post("/config/{cluster_name}/cleanup-invalid-nodes")
@@ -419,9 +417,7 @@ async def cleanup_invalid_nodes(cluster_name: str, _admin: str = Depends(get_cur
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
-
-        raise HTTPException(status_code=500, detail=f"Error cleaning up nodes: {e!s}\n{traceback.format_exc()}") from e
+        raise server_error(operation="Error cleaning up nodes", error=e) from e
 
 
 @router.put("/config/{cluster_name}")
@@ -486,4 +482,4 @@ async def update_cluster_configuration(
             shutil.copy2(backup_path, config_path)
             reload_cluster_config()
 
-        raise HTTPException(status_code=500, detail=f"Error updating cluster configuration: {e!s}") from e
+        raise server_error(operation="Error updating cluster configuration", error=e) from e

@@ -30,7 +30,7 @@ def test_unwritable_yaml_creates_no_cluster_record(client, monkeypatch):
     response = test_client.post("/api/admin/clusters", json={"name": "NEW"})
 
     assert response.status_code == 500
-    assert "Permission denied" in response.json()["detail"]
+    assert response.json()["detail"] == "Cannot write cluster configuration"
     assert db.get_cluster_by_name("NEW") is None
 
 

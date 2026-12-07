@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..core.saml_auth import (
     LOGIN_STATE_COOKIE,
     LOGIN_STATE_MINUTES,
@@ -233,10 +234,7 @@ async def saml_metadata(request: Request):
     errors = settings.validate_metadata(metadata)
 
     if errors:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Invalid SAML metadata: {', '.join(errors)}",
-        )
+        raise server_error(operation="Invalid SAML metadata", error=ValueError(", ".join(errors)))
 
     return Response(content=metadata, media_type="application/xml")
 

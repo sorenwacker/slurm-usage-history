@@ -7,6 +7,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 
+from ..core.errors import server_error
 from ..core.saml_auth import get_current_user_saml
 from ..services.reports import (
     format_report_as_csv,
@@ -120,7 +121,7 @@ async def generate_report(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating report: {e!s}") from e
+        raise server_error(operation="Error generating report", error=e) from e
 
 
 @router.get("/preview")
@@ -197,7 +198,7 @@ async def preview_report(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error generating report preview: {e!s}") from e
+        raise server_error(operation="Error generating report preview", error=e) from e
 
 
 @router.get("/available-periods/{hostname}")
@@ -258,4 +259,4 @@ async def get_available_periods(hostname: str, _current_user: dict = Depends(get
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching available periods: {e!s}") from e
+        raise server_error(operation="Error fetching available periods", error=e) from e

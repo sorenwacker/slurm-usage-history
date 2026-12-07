@@ -16,6 +16,7 @@ from ..core.admin_auth import (
     get_current_superadmin,
 )
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..datastore_singleton import get_datastore
 from ..db.clusters import ClusterArchivedError, get_cluster_db
 from ..models.admin_models import (
@@ -270,10 +271,7 @@ async def create_cluster(
             location=request.location,
         )
     except OSError as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Cannot write cluster configuration: {e}",
-        ) from e
+        raise server_error(operation="Cannot write cluster configuration", error=e) from e
 
     try:
         cluster = db.create_cluster(
