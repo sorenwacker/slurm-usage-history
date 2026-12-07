@@ -12,6 +12,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
 
 export function AdminClusters() {
   const [clusters, setClusters] = useState<Cluster[]>([]);
+  const [defaultClusterId, setDefaultClusterId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -34,6 +35,7 @@ export function AdminClusters() {
     try {
       const data = await adminClient.getClusters();
       setClusters(data.clusters);
+      setDefaultClusterId(data.default_cluster_id ?? null);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load clusters');
@@ -103,6 +105,15 @@ export function AdminClusters() {
       await handleReloadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete cluster');
+    }
+  };
+
+  const handleDefault = async (clusterId: string | null) => {
+    try {
+      await adminClient.setDefaultCluster(clusterId);
+      await loadClusters();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to set the default cluster');
     }
   };
 
@@ -230,6 +241,7 @@ export function AdminClusters() {
                       <span className={`cp-badge ${STATUS_BADGE[clusterStatus(cluster)]}`}>
                         {STATUS_LABEL[clusterStatus(cluster)]}
                       </span>
+                      {cluster.id === defaultClusterId && <span className="cp-badge cp-badge-ok">Default</span>}
                     </td>
                     <td>
                       <div>{cluster.total_jobs_submitted.toLocaleString()} jobs via API</div>
@@ -250,6 +262,16 @@ export function AdminClusters() {
                             {ACTION_LABEL[action]}
                           </button>
                         ))}
+                        {statusActions(clusterStatus(cluster)).length === 1 && (
+                          <span className="cp-btn cp-btn-small cp-btn-toggle cp-btn-placeholder" aria-hidden="true" />
+                        )}
+                        <button
+                          type="button"
+                          className="cp-btn cp-btn-small cp-btn-default"
+                          onClick={() => handleDefault(cluster.id === defaultClusterId ? null : cluster.id)}
+                        >
+                          {cluster.id === defaultClusterId ? 'Unset default' : 'Make default'}
+                        </button>
                         <button type="button" className="cp-btn cp-btn-small cp-btn-danger" onClick={() => handleDelete(cluster.id, cluster.name)}>
                           Delete
                         </button>

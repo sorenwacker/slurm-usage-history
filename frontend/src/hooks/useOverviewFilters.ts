@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import type { MetadataResponse, FilterRequest } from '../types';
 import { clampDate, defaultDateRange } from '../utils/dateRange';
 import { carryDatesToCluster, carrySelectionToCluster } from '../utils/clusterSwitch';
+import { initialHostname } from '../utils/defaultCluster';
 
 export interface OverviewFiltersState {
   selectedHostname: string;
@@ -93,8 +94,10 @@ export function useOverviewFilters(
 
   // Set initial hostname and dates when metadata loads
   useEffect(() => {
-    if (allClustersMetadata && allClustersMetadata.hostnames.length > 0 && !selectedHostname) {
-      const firstHostname = allClustersMetadata.hostnames[0];
+    const firstHostname = allClustersMetadata
+      ? initialHostname(allClustersMetadata.hostnames, allClustersMetadata.default_hostname)
+      : undefined;
+    if (allClustersMetadata && firstHostname && !selectedHostname) {
       setSelectedHostname(firstHostname);
 
       const initial = defaultDateRange(allClustersMetadata.date_ranges[firstHostname]);
