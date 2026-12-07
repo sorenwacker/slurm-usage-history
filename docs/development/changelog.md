@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- Install instructions no longer install `slurm-dashboard` from PyPI. That name on PyPI belongs to an unrelated project, so the quick start, the installation guide (including the service-user install of a production server) and the agent guide installed someone else's code. Every install now names the GitLab repository; the PyPI publishing guide, the PyPI badges and the `sdrwacker/` repository URLs are removed. A test fails on any install command that does not name this project's repository, a wheel or the checkout
+
 ## [0.8.9] - 2026-12-07
 
 ### Fixed

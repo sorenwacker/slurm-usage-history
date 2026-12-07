@@ -44,13 +44,6 @@ pip install "git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=
 slurm-dashboard --help
 ```
 
-### From PyPI (When Published)
-
-```bash
-pip install slurm-dashboard[agent]
-slurm-dashboard --help
-```
-
 ### Important Notes
 
 - **Python version**: 3.11-3.12. On Python 3.13+ the install fails while building `pyarrow`; use the uv route or a venv with an older Python.
