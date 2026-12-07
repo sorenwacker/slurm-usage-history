@@ -28,6 +28,7 @@ export interface Cluster {
   api_key_prefix: string;
   api_key_created: string;
   active: boolean;
+  archived?: boolean;
   created_at: string;
   updated_at: string;
   last_submission?: string;
@@ -149,6 +150,21 @@ class AdminClient {
 
     if (!response.ok) {
       throw new Error('Failed to update cluster');
+    }
+
+    return response.json();
+  }
+
+  /** Archive (delete every key, keep the history visible) or restore a cluster. */
+  async setArchived(id: string, archived: boolean): Promise<Cluster> {
+    const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${id}/${archived ? 'archive' : 'restore'}`, {
+      method: 'POST',
+      headers: this.getAuthHeaders(),
+    });
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.detail || `Failed to ${archived ? 'archive' : 'restore'} cluster`);
     }
 
     return response.json();

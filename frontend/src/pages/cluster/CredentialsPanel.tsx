@@ -69,6 +69,18 @@ export function CredentialsPanel({ cluster, onChanged, onError }: CredentialsPan
 
   const deploy = deployKeyState(cluster);
 
+  if (cluster.archived) {
+    return (
+      <section className="cp-card">
+        <h3>Credentials</h3>
+        <p className="cp-muted">
+          Archived: this cluster has no API key or deploy key, so no agent can upload to it. Restore it on the cluster
+          list to generate a deploy key.
+        </p>
+      </section>
+    );
+  }
+
   return (
     <section className="cp-card">
       <h3>Credentials</h3>
