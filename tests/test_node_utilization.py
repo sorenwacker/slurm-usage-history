@@ -129,6 +129,7 @@ def test_generate_node_usage_marks_unconfigured_nodes_unknown():
         "gpu": None,
         "memory": None,
         "memory_coverage": pytest.approx(2 / 3),
+        "capacity_source": {"cpu": "last sync", "gpu": "last sync", "memory": "last sync"},
     }
 
 

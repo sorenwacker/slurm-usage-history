@@ -218,6 +218,11 @@ class ClusterConfig:
         cluster_config = self.config.get("clusters", {}).get(cluster, {})
         return cluster_config.get("metadata", {})
 
+    def get_capacity_history(self, cluster: str) -> list[dict[str, Any]]:
+        """The capacity periods SLURM accounting recorded for a cluster, as the last sync stored them; empty if none."""
+        cluster_config = self.config.get("clusters", {}).get(cluster, {})
+        return cluster_config.get("capacity_history") or []
+
     def get_all_clusters(self) -> list[str]:
         """Get list of all configured cluster names.
 

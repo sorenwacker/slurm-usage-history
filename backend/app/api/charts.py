@@ -246,6 +246,7 @@ async def get_aggregated_charts(
             hide_unused=False,  # Always return all nodes (client handles hiding)
             window=window,
             capacities=get_cluster_config().get_all_node_capacities(request.hostname),
+            capacity_history=get_cluster_config().get_capacity_history(request.hostname),
         )
 
         charts_data = {

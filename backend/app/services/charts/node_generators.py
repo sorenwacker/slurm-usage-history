@@ -123,8 +123,38 @@ def _chart(node_hours: pd.DataFrame, hours_column: str, color_by: str | None, hi
     return {"x": nodes, "y": [float(totals[node]) for node in nodes]}
 
 
+# Field of a capacity_history period that holds each resource's capacity
+HISTORY_FIELDS = {"cpu": "cpus", "gpu": "gpus", "memory": "memory_gb"}
+
+
+def history_capacity_hours(
+    history: list[dict[str, Any]], window: tuple[pd.Timestamp, pd.Timestamp]
+) -> dict[str, float | None]:
+    """Capacity-hours per resource that SLURM recorded over the window: each period's capacity times its overlap.
+
+    A resource is None when a period overlapping the window has no value for it (GPUs not in
+    ``AccountingStorageTRES``). Times are compared as stored, in the cluster's local time like the jobs.
+    """
+    start, end = window
+    totals: dict[str, float | None] = dict.fromkeys(HISTORY_FIELDS, 0.0)
+    for period in history:
+        period_start = pd.Timestamp(period["start"])
+        period_end = pd.Timestamp(period["end"]) if period.get("end") else end
+        overlap = (min(end, period_end) - max(start, period_start)).total_seconds() / 3600.0
+        if overlap <= 0:
+            continue
+        for resource, field in HISTORY_FIELDS.items():
+            value = period.get(field)
+            current = totals[resource]
+            totals[resource] = None if value is None or current is None else current + float(value) * overlap
+    return totals
+
+
 def cluster_utilization(
-    node_hours: pd.DataFrame, capacities: dict[str, dict[str, Any]], window_hours: float | None
+    node_hours: pd.DataFrame,
+    capacities: dict[str, dict[str, Any]],
+    window_hours: float | None,
+    history_capacity: dict[str, float | None] | None = None,
 ) -> dict[str, float | None]:
     """Capacity-weighted utilization per resource over all configured compute nodes with known capacity.
 
@@ -132,6 +162,10 @@ def cluster_utilization(
     ``memory_gb``, ``known``, ``synced``, ``type``). Nodes with unknown or zero capacity are left out
     of both sums, and so are configured nodes that SLURM does not report (not ``synced``) and that ran
     nothing in the window - those are usually decommissioned and would dilute the denominator.
+
+    With ``history_capacity`` (``history_capacity_hours`` over the window), a resource whose recorded
+    capacity is known divides the hours of all nodes by it instead (docs/user-guide/utilization.md,
+    Cluster gauges).
     """
     if not window_hours or window_hours <= 0:
         return dict.fromkeys(RESOURCES)
@@ -145,6 +179,11 @@ def cluster_utilization(
     for resource, spec in RESOURCES.items():
         if used.empty or used[spec["hours"]].notna().sum() == 0:
             result[resource] = None  # no job reported this resource, so 0 % would be false
+            continue
+        recorded = (history_capacity or {}).get(resource)
+        if recorded is not None:
+            total = float(used[spec["hours"]].fillna(0.0).sum())
+            result[resource] = min(100.0, total / recorded * 100.0) if recorded > 0 else None
             continue
         total_capacity = 0.0
         total_used = 0.0
@@ -169,6 +208,7 @@ def generate_node_usage(
     hide_unused: bool = True,
     window: tuple[pd.Timestamp, pd.Timestamp] | None = None,
     capacities: dict[str, dict[str, Any]] | None = None,
+    capacity_history: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Per-node CPU, GPU and memory hours plus capacity-weighted cluster utilization.
 
@@ -178,6 +218,7 @@ def generate_node_usage(
         hide_unused: Drop nodes without hours from the charts
         window: ``(start, end_exclusive)`` timestamps of the selected range
         capacities: Hardware for every configured node of the cluster (``ClusterConfig.get_node_hardware``)
+        capacity_history: The periods SLURM accounting recorded (``ClusterConfig.get_capacity_history``)
     """
     node_hours = node_resource_hours(df, window, color_by)
     capacities = capacities or {}
@@ -187,9 +228,13 @@ def generate_node_usage(
         chart = _chart(node_hours, spec["hours"], color_by, hide_unused)
         chart["hardware_config"] = {node: capacities.get(node, {"known": False}) for node in chart["x"]}
         charts[f"{resource}_usage"] = chart
+    recorded = history_capacity_hours(capacity_history, window) if capacity_history and window else {}
     charts["cluster_utilization"] = {
-        **cluster_utilization(node_hours, capacities, window_hours),
+        **cluster_utilization(node_hours, capacities, window_hours, history_capacity=recorded),
         "memory_coverage": memory_coverage(df),
+        "capacity_source": {
+            resource: "history" if recorded.get(resource) is not None else "last sync" for resource in RESOURCES
+        },
     }
     return charts
 

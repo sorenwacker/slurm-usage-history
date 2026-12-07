@@ -11,6 +11,7 @@ import GaugeChart from '../GaugeChart';
 import TimelineChart from '../TimelineChart';
 import { COLORS } from '../chartHelpers';
 import { dimensionLabel } from '../captionHelpers';
+import { gaugeCaption } from '../gaugeCaption';
 
 export interface ResourceSectionConfig {
   title: string;            // section heading, e.g. "CPU"
@@ -172,7 +173,7 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
                 chartColors={chartColors}
               />
               <ChartCaption
-                text="Capacity-weighted over nodes with known capacity that SLURM reports or that ran jobs in the range."
+                text={gaugeCaption(utilization.capacity_source?.[config.gaugeKey])}
                 warning={
                   config.gaugeKey === 'memory' && utilization.memory_coverage < MEMORY_COVERAGE_THRESHOLD
                     ? `Requested memory is known for only ${Math.round(utilization.memory_coverage * 100)}% of jobs in this range.`
