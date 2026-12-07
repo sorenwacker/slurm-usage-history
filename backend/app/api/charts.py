@@ -50,6 +50,7 @@ from ..services.charts import (
     generate_waiting_times_over_time,
     generate_waiting_times_stacked,
     generate_waiting_times_trends,
+    hardware_changes,
     total_memory_gb_hours,
 )
 from ..services.charts.period_axis import fill_missing_periods, period_axis
@@ -250,6 +251,7 @@ async def get_aggregated_charts(
         )
 
         charts_data = {
+            "hardware_changes": hardware_changes(get_cluster_config().get_capacity_history(request.hostname)),
             "summary": _generate_summary(df),
             "cpu_usage_over_time": generate_cpu_usage_over_time(df, period_type, color_by),
             "gpu_usage_over_time": generate_gpu_usage_over_time(df, period_type, color_by),
