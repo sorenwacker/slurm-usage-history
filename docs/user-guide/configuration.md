@@ -77,9 +77,6 @@ SECRET_KEY=your-saml-secret-key
 
 # Compare SAML netids as <netid>@<domain> with the admin lists; only for a single institution's own IdP, never a federation hub
 SAML_UID_DOMAIN=tudelft.nl
-
-# DuckDB configuration directory
-DUCKDB_HOME=/opt/slurm-usage-history/.duckdb
 ```
 
 ---
