@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- The admin token is an `HttpOnly`, `SameSite=Strict` cookie instead of a value in the page's `localStorage`, where any script running in the page could read it; Bearer headers are no longer accepted on admin routes
+
 ### Changed
 - The cluster setup guide explains how to see that a cluster's configuration sync has stopped while its jobs still arrive, and the utilization page states that one capacity per node, from the last sync, is used for every date range
 - The proxy examples forward every path to the dashboard and no longer set `X-Frame-Options`: a proxy that serves the frontend from disk sends pages without the Content-Security-Policy, whose `frame-ancestors` replaces `X-Frame-Options`
