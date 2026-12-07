@@ -52,8 +52,7 @@ def test_development_without_saml_issues_a_superadmin_token(token_client, monkey
 
     assert response.status_code == 200
     assert response.json()["role"] == "superadmin"
-    headers = {"Authorization": f"Bearer {response.json()['access_token']}"}
-    assert token_client.get("/api/admin/admin-emails", headers=headers).status_code == 200
+    assert token_client.get("/api/admin/admin-emails").status_code == 200
 
 
 def test_production_rules_never_issue_a_token_without_a_saml_session(token_client, monkeypatch):
@@ -66,9 +65,9 @@ def test_production_rules_never_issue_a_token_without_a_saml_session(token_clien
 def test_the_development_subject_is_refused_once_saml_is_on(token_client, monkeypatch):
     monkeypatch.setattr(get_settings(), "environment", "development")
     monkeypatch.delenv("ENABLE_SAML", raising=False)
-    token = token_client.get("/api/admin/saml-token").json()["access_token"]
+    token_client.get("/api/admin/saml-token")
     monkeypatch.setenv("ENABLE_SAML", "true")
 
-    response = token_client.get("/api/admin/admin-emails", headers={"Authorization": f"Bearer {token}"})
+    response = token_client.get("/api/admin/admin-emails")
 
     assert response.status_code == 401

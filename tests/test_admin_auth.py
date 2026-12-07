@@ -8,13 +8,8 @@ import pytest
 from backend.app.core import admin_auth
 from backend.app.core.config import get_settings
 from fastapi import HTTPException
-from fastapi.security import HTTPAuthorizationCredentials
 
 PLACEHOLDER = "change-this-to-a-random-secret-key-in-production"
-
-
-def bearer(token: str) -> HTTPAuthorizationCredentials:
-    return HTTPAuthorizationCredentials(scheme="Bearer", credentials=token)
 
 
 def forged(sub: str, key: str) -> str:
@@ -50,22 +45,16 @@ def test_configured_key_is_used_verbatim():
 
 def test_token_signed_with_placeholder_is_rejected(admin_config):
     with pytest.raises(HTTPException) as exc:
-        admin_auth.verify_token(bearer(forged("boss@example.com", PLACEHOLDER)))
+        admin_auth.verify_token(forged("boss@example.com", PLACEHOLDER))
     assert exc.value.status_code == 401
 
 
 def test_token_for_unknown_subject_is_rejected(admin_config):
     with pytest.raises(HTTPException) as exc:
-        admin_auth.verify_token(bearer(forged("mallory", admin_auth.SECRET_KEY)))
+        admin_auth.verify_token(forged("mallory", admin_auth.SECRET_KEY))
     assert exc.value.status_code == 401
 
 
 def test_tokens_for_configured_admins_are_accepted(admin_config):
-    assert (
-        admin_auth.verify_token(bearer(admin_auth.create_access_token({"sub": "boss@example.com"})))
-        == "boss@example.com"
-    )
-    assert (
-        admin_auth.verify_token(bearer(admin_auth.create_access_token({"sub": "Boss@example.com"})))
-        == "Boss@example.com"
-    )
+    assert admin_auth.verify_token(admin_auth.create_access_token({"sub": "boss@example.com"})) == "boss@example.com"
+    assert admin_auth.verify_token(admin_auth.create_access_token({"sub": "Boss@example.com"})) == "Boss@example.com"

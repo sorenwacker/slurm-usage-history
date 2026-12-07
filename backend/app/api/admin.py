@@ -5,11 +5,13 @@ from datetime import timedelta
 from pathlib import Path
 
 import yaml
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from ..config import default_cluster_config_path
 from ..core.admin_auth import (
     ACCESS_TOKEN_EXPIRE_MINUTES,
+    ADMIN_SESSION_COOKIE,
+    ADMIN_SESSION_PATH,
     DEVELOPMENT_ADMIN,
     create_access_token,
     development_without_saml,
@@ -117,17 +119,17 @@ def ensure_cluster_yaml_config(
 
 
 @router.get("/saml-token", response_model=AdminLoginResponse)
-async def get_admin_token_from_saml(request: Request):
+async def get_admin_token_from_saml(request: Request, response: Response):
     """Issue an admin panel token to a SAML user who holds the superadmin role.
 
     Admins without the superadmin role are refused: the admin panel is for superadmins only.
 
     In development with SAML off, where every page is public, every visitor gets a superadmin token.
 
-    Note: This endpoint uses cookie-based SAML authentication, not Bearer token.
+    The token is set as the admin_session cookie (HttpOnly, SameSite=Strict) and never returned in the body.
     """
     if development_without_saml():
-        return _admin_token(DEVELOPMENT_ADMIN, email=None)
+        return _admin_token(request, response, DEVELOPMENT_ADMIN, email=None)
 
     from ..core.saml_auth import get_current_user_saml, saml_admin_identity
 
@@ -141,7 +143,6 @@ async def get_admin_token_from_saml(request: Request):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated via SAML",
-            headers={"WWW-Authenticate": "Bearer"},
         ) from e
 
     current = get_settings()
@@ -159,17 +160,24 @@ async def get_admin_token_from_saml(request: Request):
         )
 
     # The subject is the admin email so that verify_token can check it against the admin lists
-    return _admin_token(email, email=email)
+    return _admin_token(request, response, email, email=email)
 
 
-def _admin_token(subject: str, email: str | None) -> AdminLoginResponse:
-    """A superadmin token for the admin panel; verify_token checks the subject's role on every request."""
+def _admin_token(request: Request, response: Response, subject: str, email: str | None) -> AdminLoginResponse:
+    """Set a superadmin token as the admin_session cookie; verify_token checks the subject's role on every request."""
     access_token = create_access_token(
         data={"sub": subject}, expires_delta=timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     )
+    response.set_cookie(
+        key=ADMIN_SESSION_COOKIE,
+        value=access_token,
+        path=ADMIN_SESSION_PATH,
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="strict",
+    )
     return AdminLoginResponse(
-        access_token=access_token,
-        token_type="bearer",  # noqa: S106 - OAuth token type, not a password
         expires_in=ACCESS_TOKEN_EXPIRE_MINUTES * 60,
         role=AdminRole.SUPERADMIN,
         email=email,
@@ -208,6 +216,12 @@ def _refresh_cluster_selector() -> None:
 
 def _conflict(error: ClusterArchivedError) -> HTTPException:
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+
+
+@router.get("/session")
+async def get_admin_session(_admin: str = Depends(get_current_superadmin)) -> dict:
+    """Whether the browser holds a valid admin session; the page cannot read the HttpOnly cookie itself."""
+    return {"role": AdminRole.SUPERADMIN.value}
 
 
 @router.get("/clusters", response_model=ClusterListResponse)

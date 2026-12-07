@@ -5,8 +5,7 @@ import secrets
 from datetime import datetime, timedelta
 
 import jwt
-from fastapi import Depends, HTTPException, Security, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi import Cookie, Depends, HTTPException, status
 
 from ..models.admin_models import AdminRole
 from .config import get_settings
@@ -14,8 +13,10 @@ from .config import get_settings
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
-# JWT token security
-security = HTTPBearer()
+# The admin token lives only in this cookie (HttpOnly, SameSite=Strict); see docs/user-guide/configuration.md
+ADMIN_SESSION_COOKIE = "admin_session"
+# /api covers the admin routes and the admin data reload at /api/data/reload
+ADMIN_SESSION_PATH = "/api"
 
 # Value older example files shipped; treated as unset so it can never sign a token
 PLACEHOLDER_SECRET_KEY = "change-this-to-a-random-secret-key-in-production"  # noqa: S105 - the known placeholder
@@ -47,16 +48,20 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_token(credentials: HTTPAuthorizationCredentials = Security(security)) -> str:
-    """Verify JWT token and return its subject, if the subject is still on an admin list."""
+def verify_token(admin_session: str | None = Cookie(default=None)) -> str:
+    """Verify the admin_session cookie's token and return its subject, if the subject is still on an admin list.
+
+    An Authorization header is not read: the token exists only in the HttpOnly cookie.
+    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
-        headers={"WWW-Authenticate": "Bearer"},
     )
+    if not admin_session:
+        raise credentials_exception
 
     try:
-        token = credentials.credentials
+        token = admin_session
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get("sub")
         if not isinstance(username, str) or admin_role(username) is None:
