@@ -187,3 +187,7 @@ docker-compose.dev.tmp.yml
 
 # Writable runtime configuration; see CLUSTER_CONFIG_PATH
 backend/config/clusters.yaml
+
+# Build output (docs/development/local-development.md, What the repository holds)
+backend/app/static/
+public/

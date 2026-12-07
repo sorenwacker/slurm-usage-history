@@ -108,8 +108,7 @@ pages:
   before_script:
     - pip install mkdocs-material
   script:
-    - mkdocs build --strict
-    - mv site public
+    - mkdocs build --strict --site-dir public
   artifacts:
     paths:
       - public

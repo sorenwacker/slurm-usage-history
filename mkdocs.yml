@@ -6,6 +6,8 @@ repo_name: GitLab
 
 theme:
   name: material
+  # No Google Fonts: readers' visits are not sent to a third party
+  font: false
   palette:
     - scheme: default
       primary: indigo

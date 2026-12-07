@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- The documentation no longer publishes an internal code review, the stale `public/` build or Google Fonts requests; the stale prebuilt frontend in `backend/app/static/` is no longer tracked, so packages always carry a fresh build
+
 ## [0.8.6] - 2026-12-07
 
 ### Security
