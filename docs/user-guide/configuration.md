@@ -301,6 +301,10 @@ A cluster is **active**, **inactive** or **archived**; the cluster list shows th
 
 A status change takes effect in the dashboard's cluster selector at once, without a restart.
 
+### Default Cluster
+
+A superadmin can mark one cluster as the default on the cluster list. The dashboard opens on this cluster; a cluster chosen in the sidebar replaces it until the page is reloaded. Without a default, or when the default is inactive or deleted, the dashboard opens on the first cluster in the list. The default can be an archived cluster.
+
 ### Cluster Without Configuration
 
 When a cluster record exists without a `clusters.yaml` entry (for example after a failed creation), the cluster page reports it and offers to create a default entry; it never shows another cluster's configuration in its place.
