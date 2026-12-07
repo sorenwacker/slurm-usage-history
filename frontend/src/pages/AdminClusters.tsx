@@ -23,12 +23,13 @@ export function AdminClusters() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!adminClient.isAuthenticated()) {
-      navigate('/admin/login');
-      return;
-    }
-
-    loadClusters();
+    adminClient.hasSession().then((ok) => {
+      if (!ok) {
+        navigate('/admin/login');
+        return;
+      }
+      loadClusters();
+    });
   }, [navigate]);
 
   const loadClusters = async () => {

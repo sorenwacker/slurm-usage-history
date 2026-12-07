@@ -68,7 +68,7 @@ def roles(monkeypatch):
 
 
 def token_for(subject):
-    return {"Authorization": f"Bearer {admin_auth.create_access_token({'sub': subject})}"}
+    return {"Cookie": f"admin_session={admin_auth.create_access_token({'sub': subject})}"}
 
 
 def concrete(path):

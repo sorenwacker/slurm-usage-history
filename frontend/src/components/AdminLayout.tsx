@@ -25,8 +25,7 @@ export function AdminLayout({ title, subtitle, breadcrumb, actions, tabs, childr
   const themeLabel = mode === 'system' ? 'Auto' : mode === 'dark' ? 'Dark' : 'Light';
 
   const logout = () => {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_token_expires');
+    // /saml/logout deletes the SAML session and the admin_session cookie
     window.location.href = '/saml/logout?redirect_to=/admin/login';
   };
 

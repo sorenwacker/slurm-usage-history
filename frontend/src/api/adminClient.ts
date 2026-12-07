@@ -61,51 +61,25 @@ export interface DeployKeyResponse {
 }
 
 class AdminClient {
-  /** Headers for admin API calls made outside this client (Bearer token or SAML cookie). */
+  /** Headers for admin API calls made outside this client; the admin_session cookie authenticates them. */
   authHeaders(): HeadersInit {
     return this.getAuthHeaders();
   }
 
   private getAuthHeaders(): HeadersInit {
-    const token = localStorage.getItem('admin_token');
-    const headers: HeadersInit = {
-      'Content-Type': 'application/json',
-    };
-
-    // Bearer token from /api/admin/saml-token
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    // If no token, rely on cookie-based SAML authentication
-
-    return headers;
+    return { 'Content-Type': 'application/json' };
   }
 
-  logout(): void {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('admin_token_expires');
-  }
-
-  isAuthenticated(): boolean {
-    const token = localStorage.getItem('admin_token');
-    const expires = localStorage.getItem('admin_token_expires');
-
-    if (!token || !expires) {
-      return false;
-    }
-
-    // Check if token is expired
-    if (Date.now() > parseInt(expires)) {
-      this.logout();
-      return false;
-    }
-
-    return true;
+  /** Whether the browser holds a valid admin session; the HttpOnly cookie itself cannot be read by the page. */
+  async hasSession(): Promise<boolean> {
+    const response = await fetch(`${API_BASE_URL}/api/admin/session`, { credentials: 'include' });
+    return response.ok;
   }
 
   async getClusters(): Promise<ClusterListResponse> {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters`, {
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -118,6 +92,7 @@ class AdminClient {
   async getCluster(id: string): Promise<Cluster> {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${id}`, {
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -131,6 +106,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
       body: JSON.stringify(data),
     });
 
@@ -146,6 +122,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${id}`, {
       method: 'PATCH',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
       body: JSON.stringify(data),
     });
 
@@ -161,6 +138,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${id}/${archived ? 'archive' : 'restore'}`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -176,6 +154,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/default-cluster`, {
       method: 'PUT',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
       body: JSON.stringify({ cluster_id: clusterId }),
     });
 
@@ -188,6 +167,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${id}`, {
       method: 'DELETE',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -199,6 +179,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/rotate-key`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
       body: JSON.stringify({ cluster_id: clusterId }),
     });
 
@@ -213,6 +194,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/admin/clusters/${clusterId}/deploy-key`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {
@@ -226,6 +208,7 @@ class AdminClient {
     const response = await fetch(`${API_BASE_URL}/api/data/reload`, {
       method: 'POST',
       headers: this.getAuthHeaders(),
+      credentials: 'include',
     });
 
     if (!response.ok) {

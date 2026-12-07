@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
+from ..core.admin_auth import ADMIN_SESSION_COOKIE, ADMIN_SESSION_PATH
 from ..core.config import get_settings
 from ..core.errors import server_error
 from ..core.saml_auth import (
@@ -304,6 +305,7 @@ async def saml_sls(request: Request):
     redirect_url = url or _dashboard_target(request, relay_state)
     response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
     response.delete_cookie(key="session_token", path="/")
+    response.delete_cookie(key=ADMIN_SESSION_COOKIE, path=ADMIN_SESSION_PATH)
 
     return response
 
@@ -325,6 +327,7 @@ async def saml_logout(request: Request, redirect_to: str | None = None):
         # Just clear cookie and redirect
         response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
         response.delete_cookie(key="session_token", path="/")
+        response.delete_cookie(key=ADMIN_SESSION_COOKIE, path=ADMIN_SESSION_PATH)
         return response
 
     auth = init_saml_auth(request)
@@ -335,6 +338,7 @@ async def saml_logout(request: Request, redirect_to: str | None = None):
 
     response = RedirectResponse(url=slo_url, status_code=status.HTTP_302_FOUND)
     response.delete_cookie(key="session_token", path="/")
+    response.delete_cookie(key=ADMIN_SESSION_COOKIE, path=ADMIN_SESSION_PATH)
 
     return response
 

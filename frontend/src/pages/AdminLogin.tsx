@@ -27,8 +27,7 @@ export function AdminLogin() {
           setLoginState({ kind: 'refused', notice: data.detail || `The admin panel token was refused (${response.status})` });
           return;
         }
-        localStorage.setItem('admin_token', data.access_token);
-        localStorage.setItem('admin_token_expires', (Date.now() + data.expires_in * 1000).toString());
+        // The server set the admin_session cookie; the page never sees the token
         navigate('/admin/clusters');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Could not check the SAML session');

@@ -86,10 +86,8 @@ class APIKeyRotateResponse(BaseModel):
 
 
 class AdminLoginResponse(BaseModel):
-    """Response model for admin login."""
+    """Response model for admin login; the token itself is only in the admin_session cookie."""
 
-    access_token: str
-    token_type: str = "bearer"  # noqa: S105 - OAuth token type, not a password
     expires_in: int
     role: AdminRole
     email: str | None = None
