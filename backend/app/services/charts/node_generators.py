@@ -151,6 +151,23 @@ def history_capacity_hours(
     return totals
 
 
+def history_coverage(
+    history: list[dict[str, Any]], window: tuple[pd.Timestamp, pd.Timestamp]
+) -> tuple[pd.Timestamp, pd.Timestamp] | None:
+    """The part of the window the capacity record covers: from its first period's start to its last period's end.
+
+    The record can start after the cluster's first jobs (docs/user-guide/utilization.md, Cluster gauges); an open
+    last period runs to the window's end. None when the window lies entirely outside the record.
+    """
+    if not history:
+        return None
+    first = min(pd.Timestamp(period["start"]) for period in history)
+    ends = [period.get("end") for period in history]
+    last = window[1] if any(end is None for end in ends) else max(pd.Timestamp(end) for end in ends)
+    start, end = max(window[0], first), min(window[1], last)
+    return (start, end) if end > start else None
+
+
 def cluster_utilization(
     node_hours: pd.DataFrame,
     capacities: dict[str, dict[str, Any]],
@@ -229,9 +246,26 @@ def generate_node_usage(
         chart = _chart(node_hours, spec["hours"], color_by, hide_unused)
         chart["hardware_config"] = {node: capacities.get(node, {"known": False}) for node in chart["x"]}
         charts[f"{resource}_usage"] = chart
-    recorded = history_capacity_hours(capacity_history, window) if capacity_history and window else {}
+    history = capacity_history or []
+    covered = history_coverage(history, window) if history and window else None
+    recorded: dict[str, float | None] = {}
+    if covered is not None:
+        recorded = history_capacity_hours(history, covered)
+    elif history and window:
+        # A range outside the record has no recorded capacity: the history gauges stay empty
+        recorded = dict.fromkeys(HISTORY_FIELDS, 0.0)
+    utilization = cluster_utilization(node_hours, capacities, window_hours, history_capacity=recorded)
+    capacity_covers = None
+    if covered is not None and covered != window:
+        # Jobs before or after the record count in neither sum
+        covered_hours = (covered[1] - covered[0]).total_seconds() / 3600.0
+        inside = cluster_utilization(node_resource_hours(df, covered), capacities, covered_hours, recorded)
+        utilization.update({r: inside[r] for r in RESOURCES if recorded.get(r) is not None})
+        last_day = covered[1] - pd.Timedelta(nanoseconds=1)
+        capacity_covers = {"start": covered[0].strftime("%Y-%m-%d"), "end": last_day.strftime("%Y-%m-%d")}
     charts["cluster_utilization"] = {
-        **cluster_utilization(node_hours, capacities, window_hours, history_capacity=recorded),
+        **utilization,
+        "capacity_covers": capacity_covers,
         "memory_coverage": memory_coverage(df),
         "capacity_source": {
             resource: "history" if recorded.get(resource) is not None else "last sync" for resource in RESOURCES

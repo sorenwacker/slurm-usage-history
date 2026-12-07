@@ -16,8 +16,8 @@ RECORD_START = pd.Timestamp(HISTORY[0]["start"])  # 2026-10-02 13:49:47
 
 def jobs(*spans: tuple[str, str], cpus: float = 500.0) -> pd.DataFrame:
     """Jobs on node n1 with ``cpus`` allocated over each (start, end)."""
-    starts = pd.to_datetime([s for s, _ in spans])
-    ends = pd.to_datetime([e for _, e in spans])
+    starts = pd.to_datetime([s for s, _ in spans], format="ISO8601")
+    ends = pd.to_datetime([e for _, e in spans], format="ISO8601")
     hours = (ends - starts).total_seconds() / 3600
     return pd.DataFrame(
         {

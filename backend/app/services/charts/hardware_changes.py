@@ -37,7 +37,7 @@ def _difference(before: dict[str, Any], after: dict[str, Any]) -> str:
 
 
 def hardware_changes(history: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """One marker per day whose final hardware differs from the day before; the first day marks the start.
+    """One marker per day whose final hardware differs from the day before; the first day marks where the record starts.
 
     Args:
         history: Capacity periods with ``start`` (ISO, cluster-local time), ``nodes``, ``cpus``, ``gpus``,
@@ -53,7 +53,7 @@ def hardware_changes(history: list[dict[str, Any]]) -> list[dict[str, str]]:
     before: dict[str, Any] | None = None
     for day, state in last_per_day.items():
         if before is None:
-            changes.append({"date": day, "label": f"Cluster starts: {_describe(state)}"})
+            changes.append({"date": day, "label": f"Accounting record starts: {_describe(state)}"})
         else:
             label = _difference(before, state)
             if label:
