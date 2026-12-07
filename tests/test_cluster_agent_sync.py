@@ -128,3 +128,11 @@ def test_no_sync_config_skips_the_sync(agent_config, monkeypatch):
 
 def test_the_old_sync_config_flag_is_still_accepted(agent_config, monkeypatch):
     assert run_with(agent_config, monkeypatch, "--sync-config") == ["sync", "exporter"]
+
+
+def test_the_sync_summary_reports_the_capacity_periods():
+    summary = cluster_agent.format_sync_result(
+        {"nodes": {"added": 0, "updated": 46}, "capacity_history": {"periods": 4}}
+    )
+
+    assert summary == "Cluster configuration synced (nodes: 0 added, 46 updated; capacity_history: 4 periods)"

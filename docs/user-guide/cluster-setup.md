@@ -182,6 +182,7 @@ What is collected:
 | `scontrol show node` | per node: `hardware.cpu.cores` (`CPUTot`, the CPUs SLURM schedules), `hardware.cpu.sockets`, `cores_per_socket`, `threads_per_core`, `hardware.ram.total_gb` (`RealMemory`), `hardware.gpus[]` (from `Gres`), `partitions`, `features` (`AvailableFeatures`) |
 | `scontrol show partition` | per partition: `slurm.nodes`, `slurm.total_cpus`, `slurm.total_nodes`, `slurm.max_time`, `slurm.default`, `slurm.state` |
 | `sacctmgr show account` | per account: `slurm.description`, `slurm.organization` |
+| `sacctmgr show event event=cluster` | `capacity_history`: every period SLURM accounting recorded for the cluster, with start, end, node count, CPUs, memory (GB) and GPUs (`gres/gpu`; absent when `AccountingStorageTRES` does not include it) |
 
 Merge rules on the dashboard:
 
@@ -190,7 +191,9 @@ Merge rules on the dashboard:
 - `synonyms`, `description`, `display_name`, and any other hand-edited field are never touched. The sync does not invent descriptions or display names; a field SLURM has no value for stays absent.
 - Nodes, partitions, or accounts that exist in the configuration but are no longer reported by SLURM are kept, so historical data keeps its labels.
 
-`sacctmgr` requires accounting access; if it is unavailable the accounts section is skipped and reported in the output, and the rest of the sync proceeds.
+`sacctmgr` requires accounting access; if it is unavailable the accounts section and the capacity history are skipped and reported in the output, and the rest of the sync proceeds.
+
+The capacity history is read in full and replaces the stored one on every sync, so it always matches SLURM's record, including periods before the dashboard existed.
 
 `slurm-dashboard run` syncs the cluster configuration before every job upload, so hardware, partition and account changes reach the dashboard on the next scheduled run without any extra option. A failed sync is logged and does not block the job upload; the cluster list warns when the last successful sync is more than 7 days old. Use `--no-sync-config` to skip the sync, for example on a host without accounting access. `--sync-config` is still accepted and has no further effect.
 

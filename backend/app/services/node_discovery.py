@@ -17,6 +17,32 @@ PARTITION_FACTS = ("nodes", "total_cpus", "total_nodes", "max_time", "default", 
 ACCOUNT_FACTS = ("description", "organization")
 
 
+def _capacity_history(periods: Any) -> list[dict[str, Any]]:
+    """The reported capacity periods with only the documented fields, checked before anything is written.
+
+    Raises:
+        ValueError: If the history is not a list of periods with a start, counts >= 0 and an optional end
+    """
+    message = "Invalid capacity history: expected periods with start, end, nodes, cpus, memory_gb and gpus"
+    if not isinstance(periods, list):
+        raise ValueError(message)
+    cleaned = []
+    for period in periods:
+        if not isinstance(period, dict) or not isinstance(period.get("start"), str):
+            raise ValueError(message)
+        end = period.get("end")
+        counts = {key: period.get(key) for key in ("nodes", "cpus", "memory_gb", "gpus")}
+        valid_counts = all(
+            (key == "gpus" and value is None)
+            or (isinstance(value, int | float) and not isinstance(value, bool) and value >= 0)
+            for key, value in counts.items()
+        )
+        if not valid_counts or not (end is None or isinstance(end, str)):
+            raise ValueError(message)
+        cleaned.append({"start": period["start"], "end": end, **counts})
+    return cleaned
+
+
 class NodeDiscoveryService:
     """Service for discovering nodes from data and updating cluster configuration."""
 
@@ -138,9 +164,11 @@ class NodeDiscoveryService:
             message = "Inventory must contain a 'nodes' mapping"
             raise ValueError(message)
 
+        history = _capacity_history(inventory.get("capacity_history")) if "capacity_history" in inventory else None
+
         config = self._load_config()
         cluster_config = config.setdefault("clusters", {}).setdefault(cluster_name, {})
-        result = {
+        result: dict[str, dict[str, int]] = {
             "nodes": self._merge_nodes(cluster_config.setdefault("node_labels", {}), nodes),
             "partitions": self._merge_slurm_facts(
                 cluster_config.setdefault("partition_labels", {}), inventory.get("partitions") or {}, PARTITION_FACTS
@@ -155,6 +183,11 @@ class NodeDiscoveryService:
             if key in CLUSTER_FACTS and value:
                 metadata[key] = value
         metadata["last_hardware_sync"] = datetime.now(UTC).isoformat(timespec="seconds")
+
+        # The full history SLURM accounting holds replaces the stored one; an agent without accounting access sends none
+        if history is not None:
+            cluster_config["capacity_history"] = history
+            result["capacity_history"] = {"periods": len(history)}
 
         self._write_config(config)
         logger.info("Cluster sync for %s: %s", cluster_name, result)

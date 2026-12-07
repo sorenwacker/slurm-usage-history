@@ -177,7 +177,9 @@ def sync_config_command(args):
 def format_sync_result(result):
     """One-line summary of the server's sync response."""
     parts = [
-        f"{section}: {counts.get('added', 0)} added, {counts.get('updated', 0)} updated"
+        f"{section}: {counts['periods']} periods"
+        if "periods" in counts
+        else f"{section}: {counts.get('added', 0)} added, {counts.get('updated', 0)} updated"
         for section, counts in result.items()
         if isinstance(counts, dict)
     ]

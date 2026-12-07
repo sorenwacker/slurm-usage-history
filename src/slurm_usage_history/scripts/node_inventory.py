@@ -108,6 +108,42 @@ def parse_sacctmgr_accounts(text: str) -> dict[str, dict[str, str]]:
     return accounts
 
 
+_MEMORY_UNITS_GB = {"K": 1 / 1024**2, "M": 1 / 1024, "G": 1, "T": 1024, "P": 1024**2}
+
+
+def _memory_gb(value: str) -> float:
+    """``400M`` / ``15500G`` / ``2T`` from a TRES string in GB, rounded to 0.1."""
+    number, unit = (value[:-1], value[-1].upper()) if value[-1:].isalpha() else (value, "M")
+    return round(float(number) * _MEMORY_UNITS_GB[unit], 1)
+
+
+def parse_sacctmgr_cluster_events(text: str) -> list[dict[str, object]]:
+    """Parse ``sacctmgr show event event=cluster format=TimeStart,TimeEnd,TRES -P -n`` into capacity periods.
+
+    Times stay as SLURM reports them, in the cluster's local time like the job records; an open
+    period (``Unknown`` end) has ``end`` None. ``gpus`` is None when the TRES has no ``gres/gpu``,
+    which happens when ``AccountingStorageTRES`` does not include it.
+    """
+    periods: list[dict[str, object]] = []
+    for line in text.splitlines():
+        fields = line.strip().split("|")
+        if len(fields) != 3 or not fields[0]:
+            continue
+        start, end, tres_text = fields
+        tres = dict(item.split("=", 1) for item in tres_text.split(",") if "=" in item)
+        periods.append(
+            {
+                "start": start,
+                "end": None if end in ("", "Unknown") else end,
+                "nodes": _int(tres.get("node")),
+                "cpus": _int(tres.get("cpu")),
+                "memory_gb": _memory_gb(tres["mem"]) if tres.get("mem") else 0.0,
+                "gpus": _int(tres["gres/gpu"]) if "gres/gpu" in tres else None,
+            }
+        )
+    return periods
+
+
 def parse_scontrol_config(text: str) -> dict[str, str]:
     """Extract cluster name and SLURM version from ``scontrol show config`` output."""
     values = {}
@@ -150,7 +186,8 @@ def _run(cmd: list[str]) -> str:
 def collect_cluster_inventory() -> dict[str, object]:
     """Run scontrol and sacctmgr and return the cluster inventory document.
 
-    Accounts are skipped with a warning when sacctmgr is unavailable; scontrol failures raise.
+    Accounts and the capacity history are skipped with a warning when sacctmgr is unavailable;
+    scontrol failures raise.
 
     Raises:
         RuntimeError: If scontrol is missing or exits with an error.
@@ -165,4 +202,23 @@ def collect_cluster_inventory() -> dict[str, object]:
     except RuntimeError as e:
         logger.warning("Accounts skipped: %s", e)
         accounts = {}
-    return build_inventory(nodes, partitions, accounts, cluster)
+    inventory = build_inventory(nodes, partitions, accounts, cluster)
+    try:
+        inventory["capacity_history"] = parse_sacctmgr_cluster_events(
+            _run(
+                [
+                    "sacctmgr",
+                    "show",
+                    "event",
+                    "event=cluster",
+                    "start=1970-01-01",
+                    "format=TimeStart,TimeEnd,TRES",
+                    "-P",
+                    "-n",
+                ]
+            )
+        )
+    except RuntimeError as e:
+        # Omitted rather than empty, so the dashboard keeps the history it has
+        logger.warning("Capacity history skipped: %s", e)
+    return inventory

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The agent's configuration sync uploads the cluster's capacity history from SLURM accounting (`sacctmgr show event event=cluster`) in full on every sync, and the dashboard stores it per cluster
+
 ### Changed
 - `slurm-dashboard run` syncs the cluster configuration on every run; `--no-sync-config` skips it and `--sync-config` is still accepted. A cron line without `--sync-config` left the configuration unsynced, which went unnoticed for months on DAIC
 
