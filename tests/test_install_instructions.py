@@ -1,8 +1,9 @@
 """Install instructions name this project's source, never the PyPI name "slurm-dashboard".
 
-On PyPI, "slurm-dashboard" belongs to an unrelated project, so a bare `pip install slurm-dashboard` installs someone
-else's code. Every install command in the docs, the README and the messages the code prints installs from the GitLab
-repository, a local wheel or the checkout (docs/getting-started/installation.md).
+On PyPI, "slurm-dashboard" belongs to another project (andropar/slurmboard), so a bare `pip install slurm-dashboard`
+installs that software instead of this dashboard. Every install command in the docs, the README and the messages
+the code prints installs from the GitLab repository, a local wheel or the checkout
+(docs/getting-started/installation.md).
 """
 
 import re
@@ -59,7 +60,7 @@ def test_clone_and_install_urls_use_the_canonical_repository(path):
 
 
 @pytest.mark.parametrize("path", TEXT_FILES, ids=lambda p: str(p.relative_to(ROOT)))
-def test_nothing_links_to_the_unrelated_pypi_project(path):
+def test_nothing_links_to_the_other_projects_pypi_page(path):
     assert "pypi.org/project/slurm-dashboard" not in path.read_text()
     assert "shields.io/pypi/" not in path.read_text()
 

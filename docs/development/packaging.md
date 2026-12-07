@@ -1,6 +1,6 @@
 # Packaging Guide
 
-This guide explains how to build the slurm-dashboard package. It is not published to PyPI, where the name `slurm-dashboard` belongs to an unrelated project; install from the GitLab repository or a wheel built here.
+This guide explains how to build the slurm-dashboard package. It is not published to PyPI, where the name `slurm-dashboard` belongs to another project (andropar/slurmboard); install from the GitLab repository or a wheel built here.
 
 ## Package Structure
 
