@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from .api import admin, agent, charts, cluster_admin, config_admin, dashboard, data, reports, saml
 from .core.config import get_settings
 from .core.saml_auth import is_saml_enabled
+from .core.security_headers import SecurityHeadersMiddleware, api_docs_urls
 from .db.clusters import get_cluster_db
 
 logger = logging.getLogger(__name__)
@@ -64,7 +65,10 @@ app = FastAPI(
     version=settings.api_version,
     description="API for Slurm Usage History Dashboard with data ingestion capabilities",
     lifespan=lifespan,
+    **api_docs_urls(settings),
 )
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 # Configure CORS
 app.add_middleware(
@@ -148,7 +152,7 @@ else:
         return {
             "message": "Slurm Usage History API",
             "version": settings.api_version,
-            "docs": "/docs",
+            "docs": app.docs_url,
         }
 
 
