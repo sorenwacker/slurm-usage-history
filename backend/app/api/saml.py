@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 
+from ..core.config import get_settings
 from ..core.saml_auth import (
     LOGIN_STATE_COOKIE,
     LOGIN_STATE_MINUTES,
@@ -14,12 +15,19 @@ from ..core.saml_auth import (
     init_saml_auth,
     is_saml_enabled,
     read_login_state,
+    safe_redirect_target,
     saml_admin_candidates,
     saml_admin_identity,
 )
 from ..models.admin_models import AdminRole
 
 router = APIRouter()
+
+
+def _dashboard_target(request: Request, target: str | None) -> str:
+    """The redirect target if it stays on the dashboard or an origin in CORS_ORIGINS, else "/"."""
+    own_origin = f"{request.url.scheme}://{request.url.netloc}"
+    return safe_redirect_target(target, own_origin, get_settings().get_cors_origins())
 
 
 @router.get("/login")
@@ -41,9 +49,8 @@ async def saml_login(request: Request, redirect_to: str | None = None):
 
     auth = init_saml_auth(request)
 
-    # Store redirect URL in session if provided
-    # For simplicity, we'll pass it as RelayState
-    relay_state = redirect_to or "/"
+    # The IdP returns this as RelayState; it is checked again at the ACS, which the IdP's answer can change
+    relay_state = _dashboard_target(request, redirect_to)
 
     sso_url = auth.login(return_to=relay_state)
     response = RedirectResponse(url=sso_url, status_code=status.HTTP_302_FOUND)
@@ -169,16 +176,13 @@ async def saml_acs(request: Request):
 
     # Get relay state (redirect URL)
     post_data = request_data.get("post_data", {}) if isinstance(request_data, dict) else {}
-    relay_state = post_data.get("RelayState", "/") if isinstance(post_data, dict) else "/"
-    if not isinstance(relay_state, str):
-        relay_state = "/"
+    relay_state = post_data.get("RelayState") if isinstance(post_data, dict) else None
+    relay_state = _dashboard_target(request, relay_state if isinstance(relay_state, str) else None)
 
     # Create response with cookie
     response = RedirectResponse(url=relay_state, status_code=status.HTTP_302_FOUND)
 
     # Security checks for production
-    from ..core.config import get_settings
-
     settings = get_settings()
     is_https = request.url.scheme == "https"
 
@@ -297,8 +301,9 @@ async def saml_sls(request: Request):
 
     # Clear session cookie
     # Use RelayState for redirect if available, otherwise fall back to url or "/"
+    # url, when present, is the IdP's own logout endpoint from the trusted settings
     relay_state = request.query_params.get("RelayState")
-    redirect_url = url or relay_state or "/"
+    redirect_url = url or _dashboard_target(request, relay_state)
     response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
     response.delete_cookie(key="session_token", path="/")
 
@@ -316,7 +321,7 @@ async def saml_logout(request: Request, redirect_to: str | None = None):
     Returns:
         Redirect to IdP logout or redirect_to URL
     """
-    redirect_url = redirect_to or "/"
+    redirect_url = _dashboard_target(request, redirect_to)
 
     if not is_saml_enabled():
         # Just clear cookie and redirect
@@ -364,8 +369,6 @@ async def get_current_user_info(
         User information. ``is_admin`` grants per-user data; ``role`` is "admin", "superadmin" or None,
         and only a superadmin may open the admin panel
     """
-    from ..core.config import get_settings
-
     settings = get_settings()
 
     admin_identity = saml_admin_identity(current_user, settings.is_admin_email, settings.saml_uid_domain)

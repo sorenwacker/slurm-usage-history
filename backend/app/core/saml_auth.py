@@ -5,6 +5,7 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import Cookie, HTTPException, Request, status
 from onelogin.saml2.auth import OneLogin_Saml2_Auth
@@ -190,6 +191,35 @@ def saml_admin_identity(user: dict, is_admin_email: Callable[[str], bool], uid_d
     exists at other institutions of a federation.
     """
     return next((candidate for candidate in saml_admin_candidates(user, uid_domain) if is_admin_email(candidate)), None)
+
+
+def _origin(url: str) -> str | None:
+    """scheme://host[:port] of an absolute http(s) URL without user info, else None."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname or "@" in parts.netloc:
+        return None
+    return f"{parts.scheme}://{parts.netloc.lower()}"
+
+
+def safe_redirect_target(target: str | None, own_origin: str, allowed_origins: list[str]) -> str:
+    """The target if it stays on the dashboard, else "/"; see docs/deployment/saml-setup.md.
+
+    Args:
+        target: The requested redirect, from ``redirect_to`` or the IdP's ``RelayState``
+        own_origin: The dashboard's origin as the request reached it, e.g. ``https://dashboard.example.org``
+        allowed_origins: Further origins the frontend may run on (``CORS_ORIGINS``)
+
+    Returns:
+        A path starting with a single "/", an absolute URL on an allowed origin, or "/"
+    """
+    # Browsers drop tabs and newlines and read backslashes as slashes, so "/\t/x" or "/\\x" would leave the site
+    if not target or any(c.isspace() or ord(c) < 32 or c == "\\" for c in target):
+        return "/"
+    if target.startswith("/"):
+        return target if not target.startswith("//") else "/"
+    origin = _origin(target)
+    allowed = {o.rstrip("/").lower() for o in [own_origin, *allowed_origins]}
+    return target if origin is not None and origin in allowed else "/"
 
 
 def may_see_user_data(user: dict) -> bool:
