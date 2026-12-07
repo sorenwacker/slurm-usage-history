@@ -16,7 +16,8 @@ from ..core.admin_auth import (
     get_current_superadmin,
 )
 from ..core.config import get_settings
-from ..db.clusters import get_cluster_db
+from ..datastore_singleton import get_datastore
+from ..db.clusters import ClusterArchivedError, get_cluster_db
 from ..models.admin_models import (
     AdminLoginResponse,
     AdminRole,
@@ -173,6 +174,40 @@ def _admin_token(subject: str, email: str | None) -> AdminLoginResponse:
     )
 
 
+def _cluster_response(cluster: dict) -> ClusterResponse:
+    """The admin panel's view of a cluster record; the full API key is present only in the response that issued it."""
+    return ClusterResponse(
+        id=cluster["id"],
+        name=cluster["name"],
+        description=cluster.get("description"),
+        contact_email=cluster.get("contact_email"),
+        location=cluster.get("location"),
+        api_key=cluster.get("api_key"),
+        api_key_prefix=cluster.get("api_key_prefix", ""),
+        api_key_created=cluster["api_key_created"],
+        active=cluster["active"],
+        archived=cluster.get("archived", False),
+        created_at=cluster["created_at"],
+        updated_at=cluster["updated_at"],
+        last_submission=cluster.get("last_submission"),
+        total_jobs_submitted=cluster.get("total_jobs_submitted", 0),
+        deploy_key_created=cluster.get("deploy_key_created"),
+        deploy_key_expires_at=cluster.get("deploy_key_expires_at"),
+        deploy_key_used=cluster.get("deploy_key_used"),
+        deploy_key_used_at=cluster.get("deploy_key_used_at"),
+        deploy_key_used_from_ip=cluster.get("deploy_key_used_from_ip"),
+    )
+
+
+def _refresh_cluster_selector() -> None:
+    """Reload the datastore metadata, so a cluster shown or hidden by a status change appears at once."""
+    get_datastore().load_data()
+
+
+def _conflict(error: ClusterArchivedError) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error))
+
+
 @router.get("/clusters", response_model=ClusterListResponse)
 async def list_clusters(_admin: str = Depends(get_current_superadmin)):
     """List all clusters.
@@ -182,28 +217,7 @@ async def list_clusters(_admin: str = Depends(get_current_superadmin)):
     db = get_cluster_db()
     clusters = db.get_all_clusters()
 
-    cluster_responses = [
-        ClusterResponse(
-            id=c["id"],
-            name=c["name"],
-            description=c.get("description"),
-            contact_email=c.get("contact_email"),
-            location=c.get("location"),
-            api_key_prefix=c.get("api_key_prefix", ""),
-            api_key_created=c["api_key_created"],
-            active=c["active"],
-            created_at=c["created_at"],
-            updated_at=c["updated_at"],
-            last_submission=c.get("last_submission"),
-            total_jobs_submitted=c.get("total_jobs_submitted", 0),
-            deploy_key_created=c.get("deploy_key_created"),
-            deploy_key_expires_at=c.get("deploy_key_expires_at"),
-            deploy_key_used=c.get("deploy_key_used"),
-            deploy_key_used_at=c.get("deploy_key_used_at"),
-            deploy_key_used_from_ip=c.get("deploy_key_used_from_ip"),
-        )
-        for c in clusters
-    ]
+    cluster_responses = [_cluster_response(c) for c in clusters]
 
     return ClusterListResponse(clusters=cluster_responses, total=len(cluster_responses))
 
@@ -271,26 +285,7 @@ async def create_cluster(
             detail=str(e),
         ) from e
 
-    return ClusterResponse(
-        id=cluster["id"],
-        name=cluster["name"],
-        description=cluster.get("description"),
-        contact_email=cluster.get("contact_email"),
-        location=cluster.get("location"),
-        api_key=cluster.get("api_key"),
-        api_key_prefix=cluster.get("api_key_prefix", ""),
-        api_key_created=cluster["api_key_created"],
-        active=cluster["active"],
-        created_at=cluster["created_at"],
-        updated_at=cluster["updated_at"],
-        last_submission=None,
-        total_jobs_submitted=0,
-        deploy_key_created=cluster.get("deploy_key_created"),
-        deploy_key_expires_at=cluster.get("deploy_key_expires_at"),
-        deploy_key_used=cluster.get("deploy_key_used"),
-        deploy_key_used_at=cluster.get("deploy_key_used_at"),
-        deploy_key_used_from_ip=cluster.get("deploy_key_used_from_ip"),
-    )
+    return _cluster_response(cluster)
 
 
 @router.get("/clusters/{cluster_id}", response_model=ClusterResponse)
@@ -311,26 +306,7 @@ async def get_cluster(
             detail="Cluster not found",
         )
 
-    return ClusterResponse(
-        id=cluster["id"],
-        name=cluster["name"],
-        description=cluster.get("description"),
-        contact_email=cluster.get("contact_email"),
-        location=cluster.get("location"),
-        api_key=cluster.get("api_key"),
-        api_key_prefix=cluster.get("api_key_prefix", ""),
-        api_key_created=cluster["api_key_created"],
-        active=cluster["active"],
-        created_at=cluster["created_at"],
-        updated_at=cluster["updated_at"],
-        last_submission=cluster.get("last_submission"),
-        total_jobs_submitted=cluster.get("total_jobs_submitted", 0),
-        deploy_key_created=cluster.get("deploy_key_created"),
-        deploy_key_expires_at=cluster.get("deploy_key_expires_at"),
-        deploy_key_used=cluster.get("deploy_key_used"),
-        deploy_key_used_at=cluster.get("deploy_key_used_at"),
-        deploy_key_used_from_ip=cluster.get("deploy_key_used_from_ip"),
-    )
+    return _cluster_response(cluster)
 
 
 @router.patch("/clusters/{cluster_id}", response_model=ClusterResponse)
@@ -345,40 +321,62 @@ async def update_cluster(
     """
     db = get_cluster_db()
 
-    cluster = db.update_cluster(
-        cluster_id=cluster_id,
-        description=request.description,
-        contact_email=request.contact_email,
-        location=request.location,
-        active=request.active,
-    )
+    try:
+        cluster = db.update_cluster(
+            cluster_id=cluster_id,
+            description=request.description,
+            contact_email=request.contact_email,
+            location=request.location,
+            active=request.active,
+        )
+    except ClusterArchivedError as e:
+        raise _conflict(e) from e
 
     if not cluster:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Cluster not found",
         )
+    if request.active is not None:
+        _refresh_cluster_selector()
 
-    return ClusterResponse(
-        id=cluster["id"],
-        name=cluster["name"],
-        description=cluster.get("description"),
-        contact_email=cluster.get("contact_email"),
-        location=cluster.get("location"),
-        api_key=cluster.get("api_key"),
-        api_key_prefix=cluster.get("api_key_prefix", ""),
-        api_key_created=cluster["api_key_created"],
-        active=cluster["active"],
-        created_at=cluster["created_at"],
-        updated_at=cluster["updated_at"],
-        last_submission=cluster.get("last_submission"),
-        total_jobs_submitted=cluster.get("total_jobs_submitted", 0),
-        deploy_key_created=cluster.get("deploy_key_created"),
-        deploy_key_expires_at=cluster.get("deploy_key_expires_at"),
-        deploy_key_used=cluster.get("deploy_key_used"),
-        deploy_key_used_at=cluster.get("deploy_key_used_at"),
-        deploy_key_used_from_ip=cluster.get("deploy_key_used_from_ip"),
-    )
+    return _cluster_response(cluster)
+
+
+@router.post("/clusters/{cluster_id}/archive", response_model=ClusterResponse)
+async def archive_cluster(cluster_id: str, admin: str = Depends(get_current_superadmin)):
+    """Archive a decommissioned cluster: its keys are deleted and its history stays visible.
+
+    Raises:
+        HTTPException: 404 for an unknown cluster, 409 if it is already archived
+    """
+    try:
+        cluster = get_cluster_db().archive_cluster(cluster_id)
+    except ClusterArchivedError as e:
+        raise _conflict(e) from e
+    if not cluster:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cluster not found")
+    logger.info(f"Cluster {cluster_id} archived by {admin}")
+    _refresh_cluster_selector()
+    return _cluster_response(cluster)
+
+
+@router.post("/clusters/{cluster_id}/restore", response_model=ClusterResponse)
+async def restore_cluster(cluster_id: str, admin: str = Depends(get_current_superadmin)):
+    """Make an archived cluster active again, without a key.
+
+    Raises:
+        HTTPException: 404 for an unknown cluster, 409 if it is not archived
+    """
+    try:
+        cluster = get_cluster_db().restore_cluster(cluster_id)
+    except ClusterArchivedError as e:
+        raise _conflict(e) from e
+    if not cluster:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cluster not found")
+    logger.info(f"Cluster {cluster_id} restored by {admin}")
+    _refresh_cluster_selector()
+    return _cluster_response(cluster)
 
 
 @router.delete("/clusters/{cluster_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -415,7 +413,10 @@ async def rotate_api_key(
     """
     db = get_cluster_db()
 
-    new_key = db.rotate_api_key(request.cluster_id)
+    try:
+        new_key = db.rotate_api_key(request.cluster_id)
+    except ClusterArchivedError as e:
+        raise _conflict(e) from e
 
     if not new_key:
         raise HTTPException(
@@ -463,7 +464,10 @@ async def generate_deploy_key(cluster_id: str, admin: str = Depends(get_current_
     """
     cluster_db = get_cluster_db()
 
-    deploy_key = cluster_db.generate_deploy_key(cluster_id, expires_days=7)
+    try:
+        deploy_key = cluster_db.generate_deploy_key(cluster_id, expires_days=7)
+    except ClusterArchivedError as e:
+        raise _conflict(e) from e
 
     if not deploy_key:
         raise HTTPException(

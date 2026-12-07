@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { MetadataResponse } from '../types';
+import { clusterOptionLabel } from '../utils/clusterStatus';
 
 // Helper function to filter items based on search
 const filterItems = (items: string[], search: string): string[] => {
@@ -252,7 +253,7 @@ const Filters: React.FC<FiltersProps> = ({
           <option value="">Select cluster...</option>
           {metadata?.hostnames.map((hostname) => (
             <option key={hostname} value={hostname}>
-              {hostname}
+              {clusterOptionLabel(hostname, metadata?.archived_hostnames)}
             </option>
           ))}
         </select>

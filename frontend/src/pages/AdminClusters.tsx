@@ -2,6 +2,11 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminClient, type Cluster } from '../api/adminClient';
 import { AdminLayout } from '../components/AdminLayout';
+import { clusterStatus, statusActions, type ClusterStatus, type StatusAction } from '../utils/clusterStatus';
+
+const STATUS_LABEL: Record<ClusterStatus, string> = { active: 'Active', inactive: 'Inactive', archived: 'Archived' };
+const STATUS_BADGE: Record<ClusterStatus, string> = { active: 'cp-badge-ok', inactive: 'cp-badge-danger', archived: 'cp-badge-info' };
+const ACTION_LABEL: Record<StatusAction, string> = { activate: 'Activate', deactivate: 'Deactivate', archive: 'Archive', restore: 'Restore' };
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
 
@@ -101,11 +106,20 @@ export function AdminClusters() {
     }
   };
 
-  const handleToggleActive = async (cluster: Cluster) => {
+  const handleStatusAction = async (cluster: Cluster, action: StatusAction) => {
+    if (
+      action === 'archive' &&
+      !confirm(`Archive cluster "${cluster.name}"? Its keys are deleted, so no agent can upload to it; its history stays visible.`)
+    ) {
+      return;
+    }
     try {
-      await adminClient.updateCluster(cluster.id, { active: !cluster.active });
+      if (action === 'archive' || action === 'restore') {
+        await adminClient.setArchived(cluster.id, action === 'archive');
+      } else {
+        await adminClient.updateCluster(cluster.id, { active: action === 'activate' });
+      }
       await loadClusters();
-      await handleReloadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update cluster');
     }
@@ -213,8 +227,8 @@ export function AdminClusters() {
                       {cluster.contact_email && <div className="cp-muted">{cluster.contact_email}</div>}
                     </td>
                     <td>
-                      <span className={`cp-badge ${cluster.active ? 'cp-badge-ok' : 'cp-badge-danger'}`}>
-                        {cluster.active ? 'Active' : 'Inactive'}
+                      <span className={`cp-badge ${STATUS_BADGE[clusterStatus(cluster)]}`}>
+                        {STATUS_LABEL[clusterStatus(cluster)]}
                       </span>
                     </td>
                     <td>
@@ -226,9 +240,16 @@ export function AdminClusters() {
                         <a href={`/admin/clusters/${encodeURIComponent(cluster.name)}`} className="cp-btn cp-btn-small">
                           Open
                         </a>
-                        <button type="button" className="cp-btn cp-btn-small cp-btn-toggle" onClick={() => handleToggleActive(cluster)}>
-                          {cluster.active ? 'Deactivate' : 'Activate'}
-                        </button>
+                        {statusActions(clusterStatus(cluster)).map((action) => (
+                          <button
+                            key={action}
+                            type="button"
+                            className="cp-btn cp-btn-small cp-btn-toggle"
+                            onClick={() => handleStatusAction(cluster, action)}
+                          >
+                            {ACTION_LABEL[action]}
+                          </button>
+                        ))}
                         <button type="button" className="cp-btn cp-btn-small cp-btn-danger" onClick={() => handleDelete(cluster.id, cluster.name)}>
                           Delete
                         </button>

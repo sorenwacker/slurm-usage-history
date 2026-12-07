@@ -75,7 +75,7 @@ class DuckDBDataStore(metaclass=Singleton):
         directory: str | Path | None = None,
         auto_refresh_interval: int = 600,
         account_formatter: Any | None = None,
-        active_clusters: Callable[[], set[str] | None] | None = None,
+        visible_clusters: Callable[[], set[str] | None] | None = None,
     ):
         """Initialize the DuckDBDataStore.
 
@@ -83,7 +83,7 @@ class DuckDBDataStore(metaclass=Singleton):
             directory: Path to the data directory
             auto_refresh_interval: Refresh interval in seconds
             account_formatter: Formatter for account names
-            active_clusters: Returns the names of the active clusters, or None to show every host
+            visible_clusters: Returns the names of the active and archived clusters, or None to show every host
 
         Raises:
             ImportError: If DuckDB is not installed
@@ -96,7 +96,7 @@ class DuckDBDataStore(metaclass=Singleton):
         self.directory = Path(directory).expanduser() if directory else Path.cwd()
         self.auto_refresh_interval = auto_refresh_interval
         self.account_formatter = account_formatter
-        self._active_clusters = active_clusters
+        self._visible_clusters = visible_clusters
         self._refresh_thread: threading.Thread | None = None
         self._stop_refresh_flag: threading.Event = threading.Event()
         self._file_timestamps: dict[str, dict[Path, float]] = {}
@@ -148,11 +148,11 @@ class DuckDBDataStore(metaclass=Singleton):
                 }
 
     def get_hostnames(self) -> list[str]:
-        """Hostnames with data, limited to the active clusters when an active-cluster source was given."""
-        active = self._active_clusters() if self._active_clusters else None
-        if active is None:
+        """Hostnames with data, limited to the visible clusters when a visible-cluster source was given."""
+        visible = self._visible_clusters() if self._visible_clusters else None
+        if visible is None:
             return list(self.hosts.keys())
-        return [hostname for hostname in self.hosts if hostname in active]
+        return [hostname for hostname in self.hosts if hostname in visible]
 
     def load_data(self) -> None:
         """Load metadata for all hosts.

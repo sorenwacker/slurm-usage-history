@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..core.config import get_settings
 from ..core.saml_auth import get_current_user_saml, may_see_user_data, refuse_per_user_request
+from ..db.clusters import get_cluster_db
 from ..models.data_models import FilterRequest, HealthResponse, MetadataResponse
 
 # Add parent directory to path to import the original datastore
@@ -137,8 +138,10 @@ async def get_metadata(
         if not may_see_user_data(current_user):
             users = {host: [] for host in users}
 
-        # Determine which hostnames to return
+        # Determine which hostnames to return; archived clusters come after the active ones
         returned_hostnames = list(hostnames) if hostname else datastore.get_hostnames()
+        archived = get_cluster_db().archived_cluster_names()
+        returned_hostnames.sort(key=lambda host: host in archived)
         logger.info(f"[METADATA] Returning hostnames: {returned_hostnames}")
 
         return MetadataResponse(
@@ -149,6 +152,7 @@ async def get_metadata(
             qos=qos,
             states=states,
             date_ranges=date_ranges,
+            archived_hostnames=[host for host in returned_hostnames if host in archived],
         )
     except HTTPException:
         raise

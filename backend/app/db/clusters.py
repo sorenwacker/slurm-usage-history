@@ -26,6 +26,10 @@ class ClusterDBError(RuntimeError):
     """The cluster database exists but cannot be read; it is never treated as empty."""
 
 
+class ClusterArchivedError(ValueError):
+    """The change needs a cluster that is not archived, or, for a restore, one that is."""
+
+
 def default_cluster_db_path() -> Path:
     """CLUSTER_DB_PATH from settings, or data/clusters.json in the checkout, independent of the working directory."""
     from ..core.config import get_settings
@@ -45,6 +49,26 @@ def _store_api_key(cluster: dict, api_key: str) -> None:
     cluster["api_key_hash"] = hash_api_key(api_key)
     cluster["api_key_prefix"] = api_key[:PREFIX_LENGTH]
     cluster.pop("api_key", None)
+
+
+ARCHIVED_REMOVES = (
+    "api_key",
+    "api_key_hash",
+    "api_key_prefix",
+    "deploy_key",
+    "deploy_key_hash",
+    "deploy_key_created",
+    "deploy_key_expires_at",
+    "deploy_key_used",
+    "deploy_key_used_at",
+    "deploy_key_used_from_ip",
+)
+
+
+def _refuse_archived(cluster: dict) -> None:
+    if cluster.get("archived", False):
+        msg = f"Cluster '{cluster['name']}' is archived; restore it first"
+        raise ClusterArchivedError(msg)
 
 
 def _hash_plaintext_deploy_key(cluster: dict) -> bool:
@@ -211,10 +235,53 @@ class ClusterDB:
             if location is not None:
                 cluster["location"] = location
             if active is not None:
+                _refuse_archived(cluster)
                 cluster["active"] = active
 
             cluster["updated_at"] = datetime.utcnow().isoformat()
 
+        return self.get_cluster(cluster_id)
+
+    def archive_cluster(self, cluster_id: str) -> dict | None:
+        """Archive a decommissioned cluster: delete its API key hash and deploy key, keep its history visible.
+
+        Returns:
+            The archived cluster, or None if the ID is unknown
+
+        Raises:
+            ClusterArchivedError: If the cluster is already archived
+        """
+        with self._transaction() as db:
+            cluster = db["clusters"].get(cluster_id)
+            if cluster is None:
+                return None
+            _refuse_archived(cluster)
+            for field in ARCHIVED_REMOVES:
+                cluster.pop(field, None)
+            cluster["archived"] = True
+            cluster["active"] = False
+            cluster["updated_at"] = datetime.utcnow().isoformat()
+        return self.get_cluster(cluster_id)
+
+    def restore_cluster(self, cluster_id: str) -> dict | None:
+        """Make an archived cluster active again, without a key; a deploy key gives it a new one.
+
+        Returns:
+            The restored cluster, or None if the ID is unknown
+
+        Raises:
+            ClusterArchivedError: If the cluster is not archived
+        """
+        with self._transaction() as db:
+            cluster = db["clusters"].get(cluster_id)
+            if cluster is None:
+                return None
+            if not cluster.get("archived", False):
+                msg = f"Cluster '{cluster['name']}' is not archived"
+                raise ClusterArchivedError(msg)
+            cluster["archived"] = False
+            cluster["active"] = True
+            cluster["updated_at"] = datetime.utcnow().isoformat()
         return self.get_cluster(cluster_id)
 
     def delete_cluster(self, cluster_id: str) -> bool:
@@ -235,6 +302,7 @@ class ClusterDB:
             if cluster_id not in db["clusters"]:
                 return None
 
+            _refuse_archived(db["clusters"][cluster_id])
             new_api_key = generate_api_key()
             _store_api_key(db["clusters"][cluster_id], new_api_key)
             db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
@@ -258,12 +326,20 @@ class ClusterDB:
         db = self._read_db()
         return any(c.get("active", True) and c.get("api_key_hash") for c in db["clusters"].values())
 
-    def active_cluster_names(self) -> set[str] | None:
-        """Names of the active clusters, or None when no cluster is registered (then nothing is filtered)."""
+    def visible_cluster_names(self) -> set[str] | None:
+        """Names of the clusters the dashboard shows: active and archived ones.
+
+        Returns:
+            The names, or None when no cluster is registered (then nothing is filtered)
+        """
         clusters = self._read_db()["clusters"].values()
         if not clusters:
             return None
-        return {c["name"] for c in clusters if c.get("active", True)}
+        return {c["name"] for c in clusters if c.get("active", True) or c.get("archived", False)}
+
+    def archived_cluster_names(self) -> set[str]:
+        """Names of the archived clusters."""
+        return {c["name"] for c in self._read_db()["clusters"].values() if c.get("archived", False)}
 
     def get_admin_emails(self) -> tuple[list[str], list[str]]:
         """The admin and superadmin email lists set in the admin panel; empty when never set."""
@@ -309,6 +385,7 @@ class ClusterDB:
         with self._transaction() as db:
             if cluster_id not in db["clusters"]:
                 return None
+            _refuse_archived(db["clusters"][cluster_id])
 
             deploy_key = f"deploy_{generate_api_key()}"
             now = datetime.utcnow()

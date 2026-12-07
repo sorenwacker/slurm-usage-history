@@ -52,6 +52,7 @@ export interface MetadataResponse {
   qos: Record<string, string[]>;
   states: Record<string, string[]>;
   date_ranges: Record<string, { min_date: string; max_date: string }>;
+  archived_hostnames?: string[];
 }
 
 export interface HealthResponse {

@@ -43,6 +43,7 @@ class ClusterResponse(BaseModel):
     api_key_prefix: str = ""
     api_key_created: datetime
     active: bool
+    archived: bool = False
     created_at: datetime
     updated_at: datetime
     last_submission: datetime | None = None

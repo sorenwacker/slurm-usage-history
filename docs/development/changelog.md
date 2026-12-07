@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Archiving a decommissioned cluster: its keys are deleted, so no agent can upload to it, and its history stays visible in the dashboard, marked "(archived)". Restoring makes it active again without a key
+
 ## [0.8.4] - 2026-12-07
 
 ### Removed
