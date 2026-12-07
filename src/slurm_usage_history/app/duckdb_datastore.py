@@ -132,10 +132,19 @@ class DuckDBDataStore(metaclass=Singleton):
             self._local.conn.execute("LOAD parquet")
         return self._local.conn
 
-    def _initialize_hosts(self) -> None:
-        """Scan directory for hostnames and initialize metadata."""
+    def _initialize_hosts(self) -> list[str]:
+        """Add a metadata entry for every cluster directory not known yet; known entries are kept.
+
+        Runs at startup, on every load and on every refresh, so a cluster whose directory appears with its first
+        upload is found without a restart.
+
+        Returns:
+            The newly found hostnames
+        """
+        found = []
         for entry in self.directory.iterdir():
-            if entry.is_dir():
+            if entry.is_dir() and entry.name not in self.hosts:
+                found.append(entry.name)
                 self.hosts[entry.name] = {
                     "max_date": None,
                     "min_date": None,
@@ -146,6 +155,7 @@ class DuckDBDataStore(metaclass=Singleton):
                     "states": None,
                     "parquet_files": [],
                 }
+        return found
 
     def get_hostnames(self) -> list[str]:
         """Hostnames with data, limited to the visible clusters when a visible-cluster source was given."""
@@ -164,6 +174,7 @@ class DuckDBDataStore(metaclass=Singleton):
         import time
 
         start_time = time.time()
+        self._initialize_hosts()
         for hostname in self.get_hostnames():
             logger.info(f"Loading metadata for {hostname}...")
             host_start = time.time()
@@ -688,8 +699,15 @@ class DuckDBDataStore(metaclass=Singleton):
                 time.sleep(check_interval)
 
     def check_for_updates(self) -> bool:
-        """Check all hosts for new or changed files and reload metadata if necessary."""
+        """Check for new cluster directories and for new or changed files, and reload metadata if necessary."""
         updated = False
+        found = self._initialize_hosts()
+        visible = set(self.get_hostnames())
+        for hostname in found:
+            if hostname in visible:
+                logger.info(f"New cluster directory {hostname}, loading metadata...")
+                self._load_host_metadata(hostname)
+                updated = True
 
         for hostname in self.get_hostnames():
             host_updates = self._check_host_updates(hostname)
