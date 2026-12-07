@@ -57,11 +57,18 @@ class ClusterResponse(BaseModel):
     deploy_key_used_from_ip: str | None = None
 
 
+class DefaultClusterRequest(BaseModel):
+    """Request model for setting or, with None, clearing the default cluster."""
+
+    cluster_id: str | None
+
+
 class ClusterListResponse(BaseModel):
     """Response model for list of clusters."""
 
     clusters: list[ClusterResponse]
     total: int
+    default_cluster_id: str | None = None
 
 
 class APIKeyRotateRequest(BaseModel):

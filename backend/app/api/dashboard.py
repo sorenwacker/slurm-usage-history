@@ -153,6 +153,7 @@ async def get_metadata(
             states=states,
             date_ranges=date_ranges,
             archived_hostnames=[host for host in returned_hostnames if host in archived],
+            default_hostname=get_cluster_db().default_cluster_name(),
         )
     except HTTPException:
         raise

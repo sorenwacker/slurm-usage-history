@@ -27,6 +27,7 @@ from ..models.admin_models import (
     ClusterListResponse,
     ClusterResponse,
     ClusterUpdate,
+    DefaultClusterRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -219,7 +220,9 @@ async def list_clusters(_admin: str = Depends(get_current_superadmin)):
 
     cluster_responses = [_cluster_response(c) for c in clusters]
 
-    return ClusterListResponse(clusters=cluster_responses, total=len(cluster_responses))
+    return ClusterListResponse(
+        clusters=cluster_responses, total=len(cluster_responses), default_cluster_id=db.default_cluster_id()
+    )
 
 
 @router.post("/clusters", response_model=ClusterResponse, status_code=status.HTTP_201_CREATED)
@@ -377,6 +380,19 @@ async def restore_cluster(cluster_id: str, admin: str = Depends(get_current_supe
     logger.info(f"Cluster {cluster_id} restored by {admin}")
     _refresh_cluster_selector()
     return _cluster_response(cluster)
+
+
+@router.put("/default-cluster")
+async def set_default_cluster(request: DefaultClusterRequest, admin: str = Depends(get_current_superadmin)) -> dict:
+    """Set the cluster the dashboard opens on, or clear it with a null cluster_id.
+
+    Raises:
+        HTTPException: 404 for an unknown cluster
+    """
+    if not get_cluster_db().set_default_cluster(request.cluster_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cluster not found")
+    logger.info(f"Default cluster set to {request.cluster_id} by {admin}")
+    return {"default_cluster_id": request.cluster_id}
 
 
 @router.delete("/clusters/{cluster_id}", status_code=status.HTTP_204_NO_CONTENT)

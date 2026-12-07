@@ -73,6 +73,7 @@ class MetadataResponse(BaseModel):
     states: dict[str, list[str]]
     date_ranges: dict[str, dict[str, str]]
     archived_hostnames: list[str] = []
+    default_hostname: str | None = None
 
 
 class HealthResponse(BaseModel):
