@@ -19,6 +19,10 @@ A period whose jobs all lack the measured column, for example CPU efficiency bef
 
 Histograms of per-period values (jobs per period, hours per period) only use periods in which at least one job started.
 
+## Hardware changes
+
+Time-series charts mark the days on which the cluster's hardware changed, from the capacity history the configuration sync reads from SLURM accounting. Changes are grouped per day and compared on nodes, CPUs, GPUs and memory; changes of other accounting values, such as billing weights, are not marked. The label names what changed, for example "+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111"; the first period is marked as the cluster's start. Only changes inside the selected date range are shown. A cluster without a capacity history has no markers.
+
 ## Names in charts
 
 Account, partition, node, QOS, state and user names come from SLURM through the agent. Charts show them as plain text: markup in a name, such as `<a href="...">` or `<b>`, is displayed literally and never becomes a link or formatting.
