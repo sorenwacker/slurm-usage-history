@@ -21,7 +21,7 @@ Histograms of per-period values (jobs per period, hours per period) only use per
 
 ## Hardware changes
 
-Time-series charts mark the days on which the cluster's hardware changed, from the capacity history the configuration sync reads from SLURM accounting. Changes are grouped per day and compared on nodes, CPUs, GPUs and memory; changes of other accounting values, such as billing weights, are not marked. A marker is labelled with the first change, and hovering over the label shows all of them, for example "+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111, memory 15,500 → 27,500 GB" (memory as SLURM records it); the first period is marked as the cluster's start. Only changes inside the selected date range are shown. A cluster without a capacity history has no markers.
+Time-series charts mark the days on which the cluster's hardware changed, from the capacity history the configuration sync reads from SLURM accounting. Changes are grouped per day and compared on nodes, CPUs, GPUs and memory; changes of other accounting values, such as billing weights, are not marked. A marker is labelled with the first change, and hovering over the label shows all of them, for example "+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111, memory 15,500 → 27,500 GB" (memory as SLURM records it); the first period is marked as the cluster's start. Only changes inside the selected date range are shown, and charts binned by year have no markers. A cluster without a capacity history has no markers.
 
 ## Names in charts
 
