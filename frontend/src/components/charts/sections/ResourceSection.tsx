@@ -175,7 +175,7 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
                 chartColors={chartColors}
               />
               <ChartCaption
-                text={gaugeCaption(utilization.capacity_source?.[config.gaugeKey])}
+                text={gaugeCaption(utilization.capacity_source?.[config.gaugeKey], utilization.capacity_covers)}
                 warning={
                   config.gaugeKey === 'memory' && utilization.memory_coverage < MEMORY_COVERAGE_THRESHOLD
                     ? `Requested memory is known for only ${Math.round(utilization.memory_coverage * 100)}% of jobs in this range.`

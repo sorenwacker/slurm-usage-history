@@ -30,9 +30,10 @@ interface MarkerAnnotation {
   font: { size: number; color: string };
 }
 
-/** The first change of a label ("+17 nodes"), or "Cluster starts" for the first period. */
+/** The first change of a label ("+17 nodes"), or "Accounting record starts" for the first period. */
 function shortLabel(label: string): string {
-  return label.startsWith('Cluster starts') ? 'Cluster starts' : label.split(', ')[0];
+  const start = 'Accounting record starts';
+  return label.startsWith(start) ? start : label.split(', ')[0];
 }
 
 /** Plotly shapes and annotations for the changes inside the selected range [start, end] (ISO dates). */
