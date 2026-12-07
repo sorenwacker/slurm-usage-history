@@ -9,7 +9,7 @@ The "Usage by Node" charts and the gauges compare **allocated** resource-hours w
 - Per job: allocated CPUs, GPUs, requested memory, elapsed time, and the list of nodes it ran on.
 - Per node: capacity from `clusters.yaml` as written by `slurm-dashboard sync-config` (`hardware.cpu.cores`, `hardware.gpus[].count`, `hardware.ram.total_gb`).
 
-The configuration holds one capacity per node, the one reported by the last sync, and it is used for every date range: after a node is added or its hardware changes, past ranges are normalized with the new hardware as well, and while the configuration is outdated, current ranges are normalized with the old hardware.
+With a capacity history, the cluster gauges use the capacity SLURM recorded for each period (see [Cluster gauges](#cluster-gauges)), so a range spanning a hardware change gets the right mix, and past ranges keep their old hardware. The per-node charts still normalize with each node's hardware from the last sync, because SLURM accounting records cluster totals, not per-node history. A cluster without a capacity history (for example an archived cluster without an agent) uses the last sync for every range, and the gauge caption says so.
 
 ## Per-node resource-hours
 
@@ -41,13 +41,21 @@ Utilization is capped at 100 % per node; values above 100 % indicate that the co
 
 ## Cluster gauges
 
-The gauges show capacity-weighted utilization over **all configured nodes** with known capacity, regardless of the hide/sort options of the node charts:
+With a capacity history, the gauges divide the resource-hours of all jobs in the range by the capacity SLURM accounting recorded over it:
+
+```
+cluster_utilization = sum over nodes of resource_hours(node) / sum over periods of (capacity(period) * hours the period overlaps the range)
+```
+
+`capacity(period)` is the period's CPUs, GPUs or memory as SLURM recorded them; a range before the cluster's first period has no capacity there. When a period overlapping the range has no GPU count (`gres/gpu` not in `AccountingStorageTRES`), the GPU gauge uses the last sync instead, as below.
+
+Without a capacity history, the gauges show capacity-weighted utilization over **all configured nodes** with known capacity from the last sync, regardless of the hide/sort options of the node charts:
 
 ```
 cluster_utilization = sum over nodes of resource_hours(node) / sum over nodes of (capacity(node) * hours)
 ```
 
-An idle node with known capacity lowers the gauge; an unknown-capacity node does not appear in either sum. Nodes of type `login` and `storage` are excluded. A configured node that the last `sync-config` run did not report and that ran nothing in the range is treated as decommissioned and excluded - on clusters that never ran `sync-config`, only nodes with usage in the range count as capacity.
+The gauge caption names which capacity was used. An idle node with known capacity lowers the gauge; an unknown-capacity node does not appear in either sum. Nodes of type `login` and `storage` are excluded. A configured node that the last `sync-config` run did not report and that ran nothing in the range is treated as decommissioned and excluded - on clusters that never ran `sync-config`, only nodes with usage in the range count as capacity.
 
 When requested memory is known for fewer than 90 % of the jobs in the range, the memory gauge carries a warning stating the coverage; it then describes only the jobs with memory data. This happens for data collected before the agent reported memory fields.
 
