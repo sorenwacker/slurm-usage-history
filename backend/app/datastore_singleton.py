@@ -36,7 +36,7 @@ def get_datastore():
         # Prefer DuckDBDataStore for better performance
         if DuckDBDataStore is not None:
             _datastore = DuckDBDataStore(
-                directory=settings.data_path, active_clusters=get_cluster_db().active_cluster_names
+                directory=settings.data_path, visible_clusters=get_cluster_db().visible_cluster_names
             )
             _datastore.load_data()
             _datastore.start_auto_refresh(interval=settings.auto_refresh_interval)

@@ -72,6 +72,7 @@ class MetadataResponse(BaseModel):
     qos: dict[str, list[str]]
     states: dict[str, list[str]]
     date_ranges: dict[str, dict[str, str]]
+    archived_hostnames: list[str] = []
 
 
 class HealthResponse(BaseModel):
