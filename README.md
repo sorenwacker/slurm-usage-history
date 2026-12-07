@@ -18,9 +18,9 @@ Try the dashboard with synthetic demo data in 3 steps:
 
 ```bash
 # 1. Start the dashboard without login (development: every page and the admin panel are public)
-ENVIRONMENT=development docker-compose up -d
+ENVIRONMENT=development docker compose up -d
 
-# 2. Open http://localhost:3100/admin/login, which opens the admin panel without a login
+# 2. Open http://localhost:8100/admin/login, which opens the admin panel without a login
 
 # 3. Click "Create Demo" button to generate 2 years of synthetic data
 ```
@@ -122,27 +122,7 @@ python scripts/generate_test_cluster_data.py \
 
 ### Run Development Environment
 
-Use Docker Compose for local development with hot-reload:
-
-```bash
-# Build and start containers; without ENVIRONMENT=development the backend requires SAML
-docker-compose build
-ENVIRONMENT=development docker-compose up -d
-
-# View logs
-docker-compose logs -f backend
-docker-compose logs -f frontend
-```
-
-Access the dashboard:
-- **Frontend UI**: http://localhost:3100
-- **Backend API**: http://localhost:8100
-- **API Docs**: http://localhost:8100/docs
-
-Stop containers:
-```bash
-docker-compose down
-```
+`docker-compose.yml` runs the dashboard as one container: the image builds the frontend and the backend serves it, as in production, on `127.0.0.1:8100`. For development with hot reload and a test SAML identity provider, use `docker-compose.dev.yml` (see [Local Development](docs/development/local-development.md)).
 
 ## License & Contact
 
