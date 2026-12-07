@@ -100,9 +100,9 @@ jobs:
         working-directory: frontend
         run: npm ci
 
-      - name: TypeScript type check
+      - name: Type check and build, as the deploy does
         working-directory: frontend
-        run: npx tsc --noEmit
+        run: npm run build
 
       - name: ESLint
         working-directory: frontend
