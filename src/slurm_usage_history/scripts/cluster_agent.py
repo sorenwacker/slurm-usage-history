@@ -334,11 +334,20 @@ def build_parser():
         action="store_true",
         help="Enable verbose debug logging",
     )
+    # The configuration is synced on every run, so hardware changes reach the dashboard without an extra option
+    run_parser.add_argument(
+        "--no-sync-config",
+        dest="sync_config",
+        action="store_false",
+        help="Skip uploading the cluster configuration (nodes, partitions, accounts) before collecting jobs",
+    )
     run_parser.add_argument(
         "--sync-config",
+        dest="sync_config",
         action="store_true",
-        help="Upload the cluster configuration (nodes, partitions, accounts) from SLURM before collecting jobs",
+        help="Accepted for existing cron lines; the configuration is synced by default",
     )
+    run_parser.set_defaults(sync_config=True)
     run_parser.set_defaults(func=run_command)
 
     # sync-config command

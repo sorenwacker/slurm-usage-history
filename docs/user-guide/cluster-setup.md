@@ -192,7 +192,7 @@ Merge rules on the dashboard:
 
 `sacctmgr` requires accounting access; if it is unavailable the accounts section is skipped and reported in the output, and the rest of the sync proceeds.
 
-To keep the configuration current, add `--sync-config` to the `run` command in the cron job. The sync is executed before the job data collection; a failed sync is logged and does not block the collection.
+`slurm-dashboard run` syncs the cluster configuration before every job upload, so hardware, partition and account changes reach the dashboard on the next scheduled run without any extra option. A failed sync is logged and does not block the job upload; the cluster list warns when the last successful sync is more than 7 days old. Use `--no-sync-config` to skip the sync, for example on a host without accounting access. `--sync-config` is still accepted and has no further effect.
 
 ### 6. Automated Collection with Cron
 
@@ -201,12 +201,12 @@ To keep the configuration current, add `--sync-config` to the `run` command in t
 crontab -e
 
 # Add daily collection at 2 AM (uv tool install puts slurm-dashboard in ~/.local/bin)
-0 2 * * * $HOME/.local/bin/slurm-dashboard run --config ~/config.json --sync-config >> ~/agent.log 2>&1
+0 2 * * * $HOME/.local/bin/slurm-dashboard run --config ~/config.json >> ~/agent.log 2>&1
 ```
 
 **For a venv install:**
 ```bash
-0 2 * * * source ~/slurm-dash-venv/bin/activate && slurm-dashboard run --config ~/config.json --sync-config >> ~/agent.log 2>&1
+0 2 * * * source ~/slurm-dash-venv/bin/activate && slurm-dashboard run --config ~/config.json >> ~/agent.log 2>&1
 ```
 
 ### 7. Verify Cron Job
@@ -219,7 +219,7 @@ crontab -l
 tail -f ~/agent.log
 ```
 
-The job upload and the configuration sync fail independently: a failed sync is logged and the jobs are still uploaded, so a cluster can keep receiving data while its configuration ages. Check both on the admin cluster page (Overview): *Data status* shows the last submission, *Sync status* the time of the last `sync-config`. With `--sync-config` in the cron line the last sync is at most a day old; if it is older, `~/agent.log` names the cause. An outdated configuration leaves added nodes out of the capacity and keeps the old hardware of changed nodes in it (see [Utilization](utilization.md)).
+The job upload and the configuration sync fail independently: a failed sync is logged and the jobs are still uploaded, so a cluster can keep receiving data while its configuration ages. Check both on the admin cluster page (Overview): *Data status* shows the last submission, *Sync status* the time of the last `sync-config`. With a daily cron run the last sync is at most a day old; if it is older, `~/agent.log` names the cause. An outdated configuration leaves added nodes out of the capacity and keeps the old hardware of changed nodes in it (see [Utilization](utilization.md)).
 
 **Advantages of this approach:**
 - No NFS required

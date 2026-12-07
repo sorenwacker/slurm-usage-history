@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `slurm-dashboard run` syncs the cluster configuration on every run; `--no-sync-config` skips it and `--sync-config` is still accepted. A cron line without `--sync-config` left the configuration unsynced, which went unnoticed for months on DAIC
+
 ## [0.8.8] - 2026-12-07
 
 ### Added
