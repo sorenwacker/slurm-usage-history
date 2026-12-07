@@ -336,6 +336,8 @@ The agent command `slurm-dashboard sync-config` reads the cluster from SLURM (`s
 - cluster: `metadata.slurm_version`, `metadata.slurm_cluster_name`, and `metadata.last_hardware_sync` (UTC ISO 8601) are set
 - entries no longer reported by SLURM are kept
 
+Fields the agent sends beyond those listed are ignored, so a cluster's agent key cannot change the identity fields set on the cluster page (`url`, `contact`, `owner`, `location`, description) or store other values in `clusters.yaml`.
+
 The sync never generates descriptions or display names. The configuration is reloaded after each sync. See the [Cluster Setup Guide](cluster-setup.md#5-sync-cluster-configuration) for the agent side.
 
 ---
