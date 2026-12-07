@@ -4,54 +4,38 @@ Modern web dashboard for SLURM cluster usage analytics with DuckDB-powered data 
 
 ## Quick Start
 
-### From PyPI (Recommended)
+### From GitLab
 
-```bash
-# Install core package
-pip install slurm-dashboard
-
-# With data collection agent
-pip install slurm-dashboard[agent]
-
-# With web dashboard
-pip install slurm-dashboard[web]
-
-# Everything
-pip install slurm-dashboard[all]
-```
-
-### From GitLab (Development/Pre-release)
-
-Install directly from the GitLab repository:
+Install from the GitLab repository as shown. The name `slurm-dashboard` on PyPI belongs to an unrelated project, so installing it by name alone, without the repository URL, installs someone else's code.
 
 **With pip:**
 ```bash
 # Latest from main branch - core only
-pip install git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git
+pip install git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git
 
 # With agent extra
-pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # With web extra
-pip install "slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Everything
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Specific tag/version
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git@v0.3.0"
+pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@v0.3.0"
 
 # Specific commit
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git@382c032"
+pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@382c032"
 ```
 
 **With uv (faster):**
 ```bash
 # Everything from latest
-uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Specific version
-uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git@v0.3.0"
+uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@v0.3.0"
 ```
 
 **Note:** GitLab installation requires git to be installed and GitLab access configured.
@@ -63,7 +47,7 @@ uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwack
 Install on SLURM head node or compute node with `sacct` access:
 
 ```bash
-pip install slurm-dashboard[agent]
+pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 ```
 
 **Usage:**
@@ -88,7 +72,7 @@ See the [Cluster Setup Guide](../user-guide/cluster-setup.md) for the full setup
 Install on dashboard server:
 
 ```bash
-pip install slurm-dashboard[web]
+pip install "slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 ```
 
 **Requirements:**
@@ -115,7 +99,7 @@ See [deployment guide](#production-deployment) below.
 
 ```bash
 # Clone repository
-git clone https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git
+git clone https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git
 cd slurm-usage-history
 
 # Install with uv (recommended)
@@ -151,7 +135,7 @@ See [https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history-ansible](https:
 sudo useradd -r -s /bin/bash -d /opt/slurm-dashboard slurmusage
 
 # Install package
-sudo -u slurmusage pip install slurm-dashboard[web]
+sudo -u slurmusage pip install "slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Create the environment file readable only by the service user; tee keeps this mode
 sudo install -m 600 -o slurmusage -g slurmusage /dev/null /opt/slurm-dashboard/.env
@@ -355,7 +339,7 @@ npm run build
 cp -r /data/slurm-usage /data/slurm-usage.backup
 
 # Upgrade package
-pip install --upgrade slurm-dashboard[web]
+pip install --upgrade "slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Rebuild frontend (if using web extra)
 cd frontend

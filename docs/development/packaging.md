@@ -1,6 +1,6 @@
 # Packaging Guide
 
-This guide explains how to build and publish the slurm-dashboard package to PyPI.
+This guide explains how to build the slurm-dashboard package. It is not published to PyPI, where the name `slurm-dashboard` belongs to an unrelated project; install from the GitLab repository or a wheel built here.
 
 ## Package Structure
 
@@ -57,28 +57,6 @@ unzip -l dist/slurm_dashboard-*.whl | grep static
 # Should show:
 # backend/app/static/index.html
 # backend/app/static/assets/...
-```
-
-## Publishing to PyPI
-
-### Test PyPI (Recommended First)
-
-```bash
-# Upload to Test PyPI
-python -m twine upload --repository testpypi dist/*
-
-# Install from Test PyPI to verify
-pip install --index-url https://test.pypi.org/simple/ slurm-dashboard[web]
-```
-
-### Production PyPI
-
-```bash
-# Upload to PyPI
-python -m twine upload dist/*
-
-# Verify installation
-pip install slurm-dashboard[web]
 ```
 
 ## Version Management
@@ -188,9 +166,4 @@ python -m build
 pip install dist/slurm_dashboard-0.3.0-py3-none-any.whl[web]
 uvicorn backend.app.main:app --port 8100
 
-# 7. Test on Test PyPI
-twine upload --repository testpypi dist/*
-
-# 8. Upload to PyPI
-twine upload dist/*
 ```

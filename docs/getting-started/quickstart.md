@@ -10,7 +10,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 
 # Install from GitLab
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # Collect data (on cluster; deploy key comes from the admin panel)
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url http://localhost:8100
@@ -25,7 +25,7 @@ Open browser to `http://localhost:8100`
 
 Frontend is included with `[web]` extra - no separate build needed.
 
-**Note:** Once published to PyPI, you can use `pip install slurm-dashboard[all]` instead.
+**Note:** Install from the GitLab repository, never by package name alone; see [Installation](installation.md).
 
 ## Step-by-Step
 
@@ -43,28 +43,16 @@ source .venv/bin/activate
 # Install package (choose based on needs)
 ```
 
-**From PyPI (when published):**
-```bash
-# For web dashboard (recommended)
-pip install slurm-dashboard[web]
-
-# Everything (includes agent + web)
-pip install slurm-dashboard[all]
-
-# For cluster agent only
-pip install slurm-dashboard[agent]
-```
-
-**From GitLab (before PyPI release or for development):**
+**From GitLab:**
 ```bash
 # With pip - everything (agent + web)
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # With uv (faster)
-uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+uv pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 
 # For cluster agent only
-pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"
+pip install "slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 ```
 
 **Note:** Remember to activate the virtual environment before running commands:

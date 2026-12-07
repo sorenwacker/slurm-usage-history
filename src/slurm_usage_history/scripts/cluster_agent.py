@@ -221,7 +221,11 @@ def run_command(args):
 
     if not script_path.exists():
         print(f"ERROR: Exporter script not found at {script_path}", file=sys.stderr)
-        print("Please reinstall the package with: pip install slurm-dashboard[agent]", file=sys.stderr)
+        print(
+            "Please reinstall the package with: uv tool install --python 3.12 "
+            "'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'",
+            file=sys.stderr,
+        )
         sys.exit(1)
 
     # Build command arguments
