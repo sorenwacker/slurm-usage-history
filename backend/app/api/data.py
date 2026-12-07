@@ -10,6 +10,7 @@ from slurm_usage_history.history_files import HistoryFileError, merge_into_year_
 from ..core.admin_auth import get_current_superadmin
 from ..core.auth import verify_api_key
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..core.safe_paths import path_within, single_path_component
 from ..datastore_singleton import get_datastore
 from ..db.clusters import get_cluster_db
@@ -90,8 +91,7 @@ async def ingest_data(
                 merged = merge_into_year_file(year_file, df[df["SubmitYear"] == year].copy())
             except HistoryFileError as e:
                 # The stored history stays as it is; the agent sends the same window again on its next run
-                logger.error(str(e))
-                raise HTTPException(status_code=500, detail=f"Stored history for {year} cannot be read") from e
+                raise server_error(operation=f"Stored history for {year} cannot be read", error=e) from e
             logger.info(f"{year_file.name} holds {len(merged)} jobs after merging {len(df[df['SubmitYear'] == year])}")
 
         # Update submission stats
@@ -119,12 +119,8 @@ async def ingest_data(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error ingesting data for {cluster_name}: {e}")
-        logger.error(f"Traceback: {traceback.format_exc()}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error ingesting data: {e!s}",
-        ) from e
+        logger.error(f"Error ingesting data for {cluster_name}")
+        raise server_error(operation="Error ingesting data", error=e) from e
 
 
 @router.post("/reload")
@@ -162,9 +158,4 @@ async def reload_datastore(
         }
 
     except Exception as e:
-        logger.error(f"Manual datastore reload failed: {e}")
-        logger.error(f"Traceback: {traceback.format_exc()}")
-        raise HTTPException(
-            status_code=500,
-            detail=f"Error reloading datastore: {e!s}",
-        ) from e
+        raise server_error(operation="Error reloading datastore", error=e) from e

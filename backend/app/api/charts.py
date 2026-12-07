@@ -14,10 +14,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 
 from ..config import get_cluster_config
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..core.saml_auth import get_current_user_saml, refuse_per_user_request
 from ..models.data_models import FilterRequest
 from ..services.charts import (
@@ -305,13 +306,7 @@ async def get_aggregated_charts(
         return charts_data
 
     except Exception as e:
-        import logging
-        import traceback
-
-        logger = logging.getLogger(__name__)
-        logger.error(f"Charts endpoint error: {e!s}")
-        logger.error(f"Traceback: {traceback.format_exc()}")
-        raise HTTPException(status_code=500, detail=f"Error generating charts: {e!s}") from e
+        raise server_error(operation="Error generating charts", error=e) from e
 
 
 # Time-series charts and what an empty period shows: zero for counts and sums,

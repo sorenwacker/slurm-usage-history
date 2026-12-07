@@ -7,6 +7,7 @@ import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..core.saml_auth import get_current_user_saml, may_see_user_data, refuse_per_user_request
 from ..db.clusters import get_cluster_db
 from ..models.data_models import FilterRequest, HealthResponse, MetadataResponse
@@ -158,7 +159,7 @@ async def get_metadata(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching metadata: {e!s}") from e
+        raise server_error(operation="Error fetching metadata", error=e) from e
 
 
 @router.post("/reload-data")
@@ -214,7 +215,7 @@ async def reload_data(hostname: str | None = None, _current_user: dict = Depends
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error reloading data: {e!s}") from e
+        raise server_error(operation="Error reloading data", error=e) from e
 
 
 @router.post("/filter")
@@ -264,7 +265,7 @@ async def filter_data(request: FilterRequest, current_user: dict = Depends(get_c
         }
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error filtering data: {e!s}") from e
+        raise server_error(operation="Error filtering data", error=e) from e
 
 
 @router.get("/stats/{hostname}")
@@ -309,4 +310,4 @@ async def get_cluster_stats(
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching stats: {e!s}") from e
+        raise server_error(operation="Error fetching stats", error=e) from e

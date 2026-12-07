@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from ..config import get_cluster_config, reload_cluster_config
 from ..core.agent_auth import verify_agent_api_key
 from ..core.config import get_settings
+from ..core.errors import server_error
 from ..core.safe_paths import path_within, single_path_component
 from ..services.node_discovery import NodeDiscoveryService
 
@@ -156,10 +157,7 @@ async def upload_data(
 
     except Exception as e:
         logger.error(f"Failed to save uploaded file: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save file: {e!s}",
-        ) from e
+        raise server_error(operation="Failed to save file", error=e) from e
 
 
 @router.get("/health")
@@ -235,10 +233,7 @@ async def list_uploaded_files(
 
     except Exception as e:
         logger.error(f"Failed to list files for {cluster_name}: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list files: {e!s}",
-        ) from e
+        raise server_error(operation="Failed to list files", error=e) from e
 
 
 @router.post("/upload-config", status_code=status.HTTP_201_CREATED)
@@ -280,10 +275,7 @@ async def upload_cluster_config(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
     except OSError as e:
         logger.error(f"Failed to write cluster config: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to save configuration: {e!s}",
-        ) from e
+        raise server_error(operation="Failed to save configuration", error=e) from e
 
     reload_cluster_config()
     logger.info(f"Agent synced cluster configuration: cluster={cluster_name}, {result}")

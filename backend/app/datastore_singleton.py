@@ -15,6 +15,7 @@ except ImportError:
     PandasDataStore = None  # type: ignore[assignment,misc]
 
 from .core.config import get_settings
+from .core.errors import server_error
 from .db.clusters import get_cluster_db
 
 logger = logging.getLogger(__name__)
@@ -48,7 +49,5 @@ def get_datastore():
             _datastore.start_auto_refresh(interval=settings.auto_refresh_interval)
             logger.info(f"Shared datastore (Pandas) initialized with hostnames: {_datastore.get_hostnames()}")
         else:
-            from fastapi import HTTPException
-
-            raise HTTPException(status_code=500, detail="DataStore not available")
+            raise server_error(operation="DataStore not available")
     return _datastore

@@ -11,6 +11,7 @@ from fastapi import Cookie, HTTPException, Request, status
 from onelogin.saml2.auth import OneLogin_Saml2_Auth
 
 from .config import get_settings
+from .errors import server_error
 
 settings = get_settings()
 
@@ -277,10 +278,7 @@ async def get_current_user_saml(session_token: str | None = Cookie(None, alias="
 
     secret_key = os.getenv("SECRET_KEY")
     if not secret_key:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Secret key not configured",
-        )
+        raise server_error(operation="Secret key not configured")
 
     try:
         return jwt.decode(session_token, secret_key, algorithms=["HS256"])
