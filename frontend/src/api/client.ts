@@ -8,7 +8,7 @@ import type {
   AggregatedChartsResponse,
 } from '../types';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8100';
+import { API_BASE_URL } from './baseUrl';
 
 const apiClient = axios.create({
   baseURL: `${API_BASE_URL}/api`,

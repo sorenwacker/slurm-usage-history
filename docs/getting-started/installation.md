@@ -138,6 +138,10 @@ ansible-playbook -i inventory.yml playbook.yml
 
 See [https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history-ansible](https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history-ansible) for configuration options.
 
+### Container image
+
+`docker/Dockerfile.backend` builds the frontend and installs the backend from `uv.lock`; the backend serves both on port 8100. The image runs as an unprivileged user and starts uvicorn without auto-reload. Behind a TLS proxy, set `FORWARDED_ALLOW_IPS` to the proxy's address so the dashboard trusts its `X-Forwarded-Proto` and sees requests as HTTPS; without it only `127.0.0.1` is trusted. Keep `DATA_PATH`, `CLUSTER_DB_PATH` and `CLUSTER_CONFIG_PATH` on a volume. All base images are pinned by digest.
+
 ### Manual Deployment
 
 #### 1. Backend Setup
@@ -149,7 +153,8 @@ sudo useradd -r -s /bin/bash -d /opt/slurm-dashboard slurmusage
 # Install package
 sudo -u slurmusage pip install slurm-dashboard[web]
 
-# Create environment file
+# Create the environment file readable only by the service user; tee keeps this mode
+sudo install -m 600 -o slurmusage -g slurmusage /dev/null /opt/slurm-dashboard/.env
 sudo tee /opt/slurm-dashboard/.env << EOF
 DATA_PATH=/data/slurm-usage
 API_PREFIX=/api
@@ -305,11 +310,7 @@ CORS_ORIGINS=https://your-domain.com,https://other-domain.com
 
 ### Frontend Configuration
 
-Set API URL at build time:
-
-```bash
-VITE_API_URL=https://your-domain.com npm run build
-```
+The dashboard serves the frontend and the API from one origin, and its Content-Security-Policy allows requests only to that origin. A production build therefore needs no `VITE_API_URL`: without it the frontend calls the API on its own origin. The development server (Vite, port 5173) calls `http://localhost:8100`.
 
 ## Troubleshooting
 
@@ -385,17 +386,6 @@ Adjust based on CPU cores:
 ```bash
 # Rule of thumb: (2 x cores) + 1
 --workers 9  # for 4-core machine
-```
-
-### Nginx Caching
-
-Add caching for static assets:
-
-```nginx
-location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2)$ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
-}
 ```
 
 ## Security Considerations

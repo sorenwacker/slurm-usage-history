@@ -67,8 +67,8 @@ def test_staging_refuses_saml_login_over_http():
 
 
 def test_compose_passes_the_environment_through_and_defaults_to_production_rules():
-    backend = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]["backend"]
-    env = dict(entry.split("=", 1) for entry in backend["environment"])
+    service = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]["dashboard"]
+    env = dict(entry.split("=", 1) for entry in service["environment"])
 
     assert env["ENVIRONMENT"] == "${ENVIRONMENT:-production}"
     assert env["ENABLE_SAML"] == "${ENABLE_SAML:-false}"

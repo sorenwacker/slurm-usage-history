@@ -1,39 +1,27 @@
+# One container: the backend serves the built frontend and the API on 127.0.0.1:8100, as in production.
+# For development with hot reload and a test SAML identity provider, use docker-compose.dev.yml.
 services:
-  backend:
+  dashboard:
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
-    container_name: slurm-usage-backend
+    container_name: slurm-usage-dashboard
     ports:
-      - 8100:8100
+      - 127.0.0.1:8100:8100
     environment:
       # Production rules unless ENVIRONMENT=development; under them the backend requires ENABLE_SAML=true
       - ENVIRONMENT=${ENVIRONMENT:-production}
       - ENABLE_SAML=${ENABLE_SAML:-false}
-      - DATA_PATH=/data
-      # Keep agent key hashes and the admin list on the volume; the container layer is lost on recreation
-      - CLUSTER_DB_PATH=/data/clusters.json
       - AUTO_REFRESH_INTERVAL=${AUTO_REFRESH_INTERVAL:-600}
-      - CORS_ORIGINS=http://localhost:3100
+      - CORS_ORIGINS=http://localhost:8100
       # Unset: a random key is generated at startup and admin sessions end on restart
       - ADMIN_SECRET_KEY=${ADMIN_SECRET_KEY:-}
+      # The address of a TLS proxy in front of the container, whose X-Forwarded-Proto the dashboard trusts
+      - FORWARDED_ALLOW_IPS=${FORWARDED_ALLOW_IPS:-127.0.0.1}
     volumes:
-      - ./data:/data
-    restart: unless-stopped
-
-  frontend:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.frontend
-      args:
-        - VITE_API_URL=http://localhost:8100
-    container_name: slurm-usage-frontend
-    ports:
-      - 3100:3100
-    depends_on:
-      - backend
+      # History, the cluster database and clusters.yaml; a named volume is writable by the image's user
+      - data:/data
     restart: unless-stopped
 
 volumes:
   data:
-    driver: local

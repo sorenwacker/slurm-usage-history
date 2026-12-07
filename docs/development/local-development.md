@@ -48,7 +48,7 @@ The development SAML IdP includes these test users:
 
 ### Environment Variables
 
-The development environment is configured in `docker-compose.dev.yml`:
+The development environment is configured in `docker-compose.dev.yml`. It publishes its ports on `127.0.0.1` only: the test identity provider has known passwords and a superadmin test account.
 
 ```yaml
 environment:

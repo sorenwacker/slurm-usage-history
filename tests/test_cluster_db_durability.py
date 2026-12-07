@@ -110,11 +110,19 @@ def test_admin_emails_are_stored_in_the_configured_database(tmp_path, monkeypatc
     assert stat.S_IMODE((tmp_path / "elsewhere" / "clusters.json").stat().st_mode) == 0o600
 
 
-def test_compose_keeps_the_database_on_the_data_volume():
-    backend = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]["backend"]
-    env = dict(item.split("=", 1) for item in backend["environment"])
-    mounts = [volume.split(":")[1] for volume in backend["volumes"]]
-    assert any(Path(env["CLUSTER_DB_PATH"]).is_relative_to(m) for m in mounts)
+def image_environment() -> dict[str, str]:
+    """ENV values of the dashboard image; compose entries override them."""
+    text = (ROOT / "docker" / "Dockerfile.backend").read_text().replace("\\\n", " ")
+    pairs = [word.split("=", 1) for line in text.splitlines() if line.startswith("ENV ") for word in line.split()[1:]]
+    return {key: value.strip('"') for key, value in pairs}
+
+
+@pytest.mark.parametrize("variable", ["CLUSTER_DB_PATH", "DATA_PATH", "CLUSTER_CONFIG_PATH"])
+def test_compose_keeps_the_database_on_the_data_volume(variable):
+    service = yaml.safe_load((ROOT / "docker-compose.yml").read_text())["services"]["dashboard"]
+    env = {**image_environment(), **dict(item.split("=", 1) for item in service["environment"])}
+    mounts = [volume.split(":")[1] for volume in service["volumes"]]
+    assert any(Path(env[variable]).is_relative_to(m) for m in mounts)
 
 
 def test_library_does_not_look_for_the_backend_database():
