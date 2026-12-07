@@ -2,6 +2,7 @@ import React from 'react';
 import Plot from './Plot';
 import type { ChartData } from '../../types';
 import { generateChartTraces, getCommonLayout, getCommonConfig, type ChartColorOptions } from './chartHelpers';
+import { useHardwareMarkers } from './hardwareMarkers';
 
 interface StackedAreaChartProps {
   data: ChartData;
@@ -28,6 +29,7 @@ const StackedAreaChart: React.FC<StackedAreaChartProps> = ({
   periodType,
   chartColors,
 }) => {
+  const markers = useHardwareMarkers(chartColors?.textColor || '#888888', data?.x);
   if (!data || !data.x || data.x.length === 0) {
     return null;
   }
@@ -36,6 +38,8 @@ const StackedAreaChart: React.FC<StackedAreaChartProps> = ({
 
   const layout: Record<string, unknown> = {
     ...getCommonLayout(xTitle, yTitle, showLegend, chartColors),
+    shapes: markers.shapes,
+    annotations: markers.annotations,
   };
 
   // Add day of week to daily x-axis labels

@@ -4,6 +4,7 @@ import type { TrendData } from '../../types';
 
 import { getColorForLabel, getCommonLayout, getCommonConfig, type ChartColorOptions } from './chartHelpers';
 import { rangeBandTrace } from './rangeBand';
+import { useHardwareMarkers } from './hardwareMarkers';
 
 interface TimelineChartProps {
   data: Omit<TrendData, 'stats'> & Partial<Pick<TrendData, 'stats'>>;
@@ -24,6 +25,7 @@ const TimelineChart: React.FC<TimelineChartProps> = ({
   statistic = 'median',
   chartColors,
 }) => {
+  const markers = useHardwareMarkers(chartColors?.textColor || '#888888', data?.x);
   if (!data || !data.x || data.x.length === 0) {
     return null;
   }
@@ -68,6 +70,8 @@ const TimelineChart: React.FC<TimelineChartProps> = ({
         data={generateTraces()}
         layout={{
           ...baseLayout,
+          shapes: markers.shapes,
+          annotations: markers.annotations,
           showlegend: true,
           legend: {
             x: 0.02,

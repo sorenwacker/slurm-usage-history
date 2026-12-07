@@ -24,6 +24,7 @@ from .distribution_generators import (
     generate_waiting_times_stacked,
     generate_waiting_times_trends,
 )
+from .hardware_changes import hardware_changes
 from .node_generators import (
     generate_node_usage,
 )
@@ -73,6 +74,7 @@ __all__ = [
     "generate_waiting_times_over_time",
     "generate_waiting_times_stacked",
     "generate_waiting_times_trends",
+    "hardware_changes",
     "total_memory_gb_hours",
 ]
 from .distribution_generators import generate_wait_duration_scatter
