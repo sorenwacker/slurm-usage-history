@@ -47,6 +47,9 @@ class NoNodes:
     def get_all_node_capacities(self, _hostname):
         return {}
 
+    def get_capacity_history(self, _hostname):
+        return []
+
 
 @pytest.fixture
 def client(monkeypatch):
