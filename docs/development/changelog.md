@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- The cluster list warns when an active cluster's configuration sync is more than 7 days old or never happened
+
 ### Fixed
 - A new cluster appears in the dashboard with its first upload; its data directory was only found at startup, so it stayed invisible, or listed without a date range, until the service restarted
 
