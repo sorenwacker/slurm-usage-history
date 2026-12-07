@@ -322,6 +322,9 @@
 .cp-btn-small { padding: 0.25rem 0.6rem; font-size: 0.8rem; }
 /* Wide enough for 'Deactivate', so the buttons after it line up whatever the label */
 .cp-btn-toggle { min-width: 7em; }
+/* Same width for both labels, so Delete does not shift when the default moves */
+.cp-btn-default { min-width: 8.5em; }
+.cp-btn-placeholder { visibility: hidden; }
 .cp-btn-primary { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 .cp-btn-primary:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
 .cp-btn-danger { border-color: var(--danger); color: var(--danger); }

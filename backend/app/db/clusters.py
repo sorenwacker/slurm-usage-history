@@ -293,6 +293,8 @@ class ClusterDB:
             del db["clusters"][cluster_id]
             if cluster_id in db["stats"]:
                 del db["stats"][cluster_id]
+            if db.get("default_cluster") == cluster_id:
+                del db["default_cluster"]
 
             return True
 
@@ -340,6 +342,33 @@ class ClusterDB:
     def archived_cluster_names(self) -> set[str]:
         """Names of the archived clusters."""
         return {c["name"] for c in self._read_db()["clusters"].values() if c.get("archived", False)}
+
+    def set_default_cluster(self, cluster_id: str | None) -> bool:
+        """Make a cluster the one the dashboard opens on, or clear the default with None.
+
+        Returns:
+            False if the ID is unknown; the default is then unchanged
+        """
+        with self._transaction() as db:
+            if cluster_id is None:
+                db.pop("default_cluster", None)
+                return True
+            if cluster_id not in db["clusters"]:
+                return False
+            db["default_cluster"] = cluster_id
+            return True
+
+    def default_cluster_id(self) -> str | None:
+        """ID of the default cluster set in the admin panel, if any."""
+        return self._read_db().get("default_cluster")
+
+    def default_cluster_name(self) -> str | None:
+        """Name of the default cluster if the dashboard shows it (active or archived), else None."""
+        db = self._read_db()
+        cluster = db["clusters"].get(db.get("default_cluster", ""))
+        if cluster is None or not (cluster.get("active", True) or cluster.get("archived", False)):
+            return None
+        return cluster["name"]
 
     def get_admin_emails(self) -> tuple[list[str], list[str]]:
         """The admin and superadmin email lists set in the admin panel; empty when never set."""

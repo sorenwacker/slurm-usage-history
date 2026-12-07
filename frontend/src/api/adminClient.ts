@@ -45,6 +45,7 @@ export interface Cluster {
 export interface ClusterListResponse {
   clusters: Cluster[];
   total: number;
+  default_cluster_id?: string | null;
 }
 
 export interface APIKeyRotateResponse {
@@ -168,6 +169,19 @@ class AdminClient {
     }
 
     return response.json();
+  }
+
+  /** Make a cluster the one the dashboard opens on, or clear the default with null. */
+  async setDefaultCluster(clusterId: string | null): Promise<void> {
+    const response = await fetch(`${API_BASE_URL}/api/admin/default-cluster`, {
+      method: 'PUT',
+      headers: this.getAuthHeaders(),
+      body: JSON.stringify({ cluster_id: clusterId }),
+    });
+
+    if (!response.ok) {
+      throw new Error('Failed to set the default cluster');
+    }
   }
 
   async deleteCluster(id: string): Promise<void> {

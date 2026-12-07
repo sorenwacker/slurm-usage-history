@@ -53,6 +53,7 @@ export interface MetadataResponse {
   states: Record<string, string[]>;
   date_ranges: Record<string, { min_date: string; max_date: string }>;
   archived_hostnames?: string[];
+  default_hostname?: string | null;
 }
 
 export interface HealthResponse {

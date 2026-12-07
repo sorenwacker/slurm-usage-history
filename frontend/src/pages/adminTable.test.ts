@@ -24,4 +24,14 @@ describe('cluster table actions', () => {
     expect(clusters).toContain('cp-btn-toggle');
     expect(blocksFor('.cp-btn-toggle').some((b) => /min-width:/.test(b))).toBe(true);
   });
+
+  it('gives Make default and Unset default the same width', () => {
+    expect(clusters).toContain('cp-btn-default');
+    expect(blocksFor('.cp-btn-default').some((b) => /min-width:/.test(b))).toBe(true);
+  });
+
+  it('keeps an empty slot where an archived cluster has one status button instead of two', () => {
+    expect(clusters).toContain('cp-btn-placeholder');
+    expect(blocksFor('.cp-btn-placeholder').some((b) => /visibility:\s*hidden/.test(b))).toBe(true);
+  });
 });
