@@ -18,15 +18,21 @@ TEXT_FILES = sorted(
     for path in [*(ROOT / "docs").rglob("*.md"), ROOT / "README.md", *(ROOT / "src").rglob("*.py")]
     if path.name != "changelog.md"
 )
-INSTALL = re.compile(r"\b(?:pip3?|uv pip|uv tool) install\b[^\n]*")
+# An install command up to its first argument that is not an option or an option's value
+INSTALL = re.compile(
+    r"\b(?:pip3?|uv pip|uv tool) install\s+"
+    r"(?:--?[\w-]+(?:[ =](?![\'\"]?slurm)[^\s\'\"]+)?\s+)*"  # options and their values
+    r"(?P<target>[^\n]*)"
+)
 
 
 def install_commands(path: Path) -> list[tuple[int, str]]:
+    """(line, command) for every install command whose package argument is this project or its repository."""
     return [
         (number, match.group(0))
         for number, line in enumerate(path.read_text().splitlines(), start=1)
         for match in INSTALL.finditer(line)
-        if re.search(r"slurm[-_]dashboard|slurm-usage-history", match.group(0))
+        if re.match(r"[\'\"]?(?:slurm[-_]dashboard|git\+|https?://\S*slurm-usage-history|\S+\.whl)", match["target"])
     ]
 
 
@@ -52,8 +58,32 @@ def test_clone_and_install_urls_use_the_canonical_repository(path):
     assert stale == []
 
 
-def test_the_gate_catches_a_bare_pypi_install(tmp_path):
-    doc = tmp_path / "doc.md"
-    doc.write_text("pip install slurm-dashboard[web]\n")
+@pytest.mark.parametrize("path", TEXT_FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_nothing_links_to_the_unrelated_pypi_project(path):
+    assert "pypi.org/project/slurm-dashboard" not in path.read_text()
+    assert "shields.io/pypi/" not in path.read_text()
 
-    assert not all(from_this_project(command) for _, command in install_commands(doc))
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "pip install slurm-dashboard[web]",
+        "sudo -u slurmusage pip install slurm-dashboard[web]",
+        "pip install --upgrade slurm-dashboard[web]",
+        "uv tool install --python 3.12 'slurm-dashboard[agent]'",
+        "pip install --index-url https://test.pypi.org/simple/ slurm-dashboard[web]",
+        'pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/sdrwacker/slurm-usage-history.git"',
+    ],
+)
+def test_the_gate_catches_installs_from_elsewhere(tmp_path, command):
+    doc = tmp_path / "doc.md"
+    doc.write_text(command + "\n")
+
+    assert [c for _, c in install_commands(doc) if not from_this_project(c)]
+
+
+def test_the_gate_ignores_prose_about_the_tools(tmp_path):
+    doc = tmp_path / "doc.md"
+    doc.write_text("`uv tool install` creates an environment and puts `slurm-dashboard` on your PATH\n")
+
+    assert install_commands(doc) == []
