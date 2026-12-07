@@ -42,7 +42,9 @@ SECRET_KEY=<strong-random-secret-key>
 
 ### Nginx Configuration
 
-Create an Nginx configuration for the dashboard with TLS:
+Create an Nginx configuration for the dashboard with TLS.
+
+Forward every path to the dashboard, as below: the dashboard serves the frontend itself and sets the Content-Security-Policy on every response (see Security Best Practices in the [configuration guide](../user-guide/configuration.md#security-best-practices)). A proxy that serves `frontend/dist` from disk sends the pages without that policy.
 
 ```nginx
 server {
@@ -59,7 +61,6 @@ server {
 
     # Security headers
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
 
     location / {
@@ -89,7 +90,6 @@ dashboard.example.com {
 
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
-        X-Frame-Options "SAMEORIGIN"
         X-Content-Type-Options "nosniff"
     }
 }
