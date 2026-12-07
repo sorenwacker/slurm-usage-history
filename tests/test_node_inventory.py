@@ -9,6 +9,7 @@ from slurm_usage_history.scripts.node_inventory import (
     collect_cluster_inventory,
     parse_gres,
     parse_sacctmgr_accounts,
+    parse_sacctmgr_cluster_events,
     parse_scontrol_config,
     parse_scontrol_nodes,
     parse_scontrol_partitions,
@@ -129,6 +130,14 @@ def test_build_inventory_wraps_sections():
     }
 
 
+# sacctmgr -P -n show event event=cluster format=TimeStart,TimeEnd,TRES on DAIC, 261207
+SACCTMGR_CLUSTER_EVENTS = """\
+2026-10-02T13:27:50|2026-10-02T13:49:47|billing=4,cpu=4,energy=0,fs/disk=0,mem=400M,node=4,pages=0,vmem=0
+2026-10-02T13:49:47|2026-10-11T23:53:51|billing=1152,cpu=1152,energy=0,fs/disk=0,gres/gpu=60,mem=15500G,node=29,pages=0
+2026-10-11T23:53:51|2026-11-13T15:50:26|billing=23025,cpu=1152,energy=0,fs/disk=0,gres/gpu=60,mem=15500G,node=29,pages=0
+2026-11-13T15:50:26|Unknown|billing=42411,cpu=2240,energy=0,fs/disk=0,gres/gpu=111,mem=27500G,node=46,pages=0,vmem=0
+"""
+
 OUTPUTS = {
     "node": SCONTROL_NODES,
     "partition": SCONTROL_PARTITIONS,
@@ -143,7 +152,8 @@ def fake_run_factory(calls, fail_sacctmgr=False):
         if cmd[0] == "sacctmgr":
             if fail_sacctmgr:
                 raise subprocess.CalledProcessError(1, cmd, stderr="sacctmgr: error: no accounting")
-            return subprocess.CompletedProcess(cmd, 0, stdout=OUTPUTS["account"], stderr="")
+            stdout = SACCTMGR_CLUSTER_EVENTS if cmd[2] == "event" else OUTPUTS["account"]
+            return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
         return subprocess.CompletedProcess(cmd, 0, stdout=OUTPUTS[cmd[2]], stderr="")
 
     return fake_run
@@ -160,11 +170,13 @@ def test_collect_cluster_inventory_runs_all_commands(monkeypatch):
         ["scontrol", "show", "partition"],
         ["scontrol", "show", "config"],
         ["sacctmgr", "show", "account"],
+        ["sacctmgr", "show", "event"],
     ]
     assert set(inventory["nodes"]) == {"gpu01", "cpu01", "mixed01"}
     assert set(inventory["partitions"]) == {"general", "gpu"}
     assert inventory["accounts"]["ewi-insy"]["organization"] == "ewi"
     assert inventory["cluster"]["slurm_version"] == "23.11.4"
+    assert len(inventory["capacity_history"]) == 4
 
 
 def test_collect_cluster_inventory_skips_accounts_when_sacctmgr_fails(monkeypatch, caplog):
@@ -175,6 +187,9 @@ def test_collect_cluster_inventory_skips_accounts_when_sacctmgr_fails(monkeypatc
     assert inventory["accounts"] == {}
     assert set(inventory["nodes"]) == {"gpu01", "cpu01", "mixed01"}
     assert "Accounts skipped" in caplog.text
+    # Omitted rather than empty, so the dashboard keeps the stored history
+    assert "capacity_history" not in inventory
+    assert "Capacity history skipped" in caplog.text
 
 
 def test_collect_cluster_inventory_raises_on_scontrol_failure(monkeypatch):
@@ -184,3 +199,33 @@ def test_collect_cluster_inventory_raises_on_scontrol_failure(monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake_run)
     with pytest.raises(RuntimeError, match="scontrol"):
         collect_cluster_inventory()
+
+
+def test_cluster_events_become_capacity_periods():
+    periods = parse_sacctmgr_cluster_events(SACCTMGR_CLUSTER_EVENTS)
+
+    assert periods[0] == {
+        "start": "2026-10-02T13:27:50",
+        "end": "2026-10-02T13:49:47",
+        "nodes": 4,
+        "cpus": 4,
+        "memory_gb": 0.4,
+        "gpus": None,
+    }
+    assert periods[1]["gpus"] == 60
+    assert periods[1]["memory_gb"] == 15500
+    assert periods[-1] == {
+        "start": "2026-11-13T15:50:26",
+        "end": None,
+        "nodes": 46,
+        "cpus": 2240,
+        "memory_gb": 27500,
+        "gpus": 111,
+    }
+
+
+def test_cluster_event_memory_units():
+    line = "2026-01-01T00:00:00|Unknown|cpu=8,mem={},node=1"
+    sizes = {"2048M": 2.0, "4G": 4, "2T": 2048}
+    for mem, gb in sizes.items():
+        assert parse_sacctmgr_cluster_events(line.format(mem))[0]["memory_gb"] == gb
