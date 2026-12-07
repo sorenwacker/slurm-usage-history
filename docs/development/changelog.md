@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-12-07
+
 ### Security
 - The documentation no longer publishes an internal code review, the stale `public/` build or Google Fonts requests; the stale prebuilt frontend in `backend/app/static/` is no longer tracked, so packages always carry a fresh build
 - Every response carries a Content-Security-Policy that limits scripts, styles, images and requests to the dashboard's origin and forbids framing by other sites
