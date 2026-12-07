@@ -90,12 +90,13 @@ export function AdminUsers() {
   }, []);
 
   useEffect(() => {
-    if (!adminClient.isAuthenticated()) {
-      navigate('/admin/login');
-      return;
-    }
-
-    loadEmails();
+    adminClient.hasSession().then((ok) => {
+      if (!ok) {
+        navigate('/admin/login');
+        return;
+      }
+      loadEmails();
+    });
   }, [navigate, loadEmails]);
 
   const handleSave = async () => {

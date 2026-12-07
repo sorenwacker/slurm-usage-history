@@ -47,11 +47,13 @@ export function ClusterPage() {
   }, [clusterName]);
 
   useEffect(() => {
-    if (!adminClient.isAuthenticated()) {
-      navigate('/admin/login');
-      return;
-    }
-    load();
+    adminClient.hasSession().then((ok) => {
+      if (!ok) {
+        navigate('/admin/login');
+        return;
+      }
+      load();
+    });
   }, [navigate, load]);
 
   const createDefaultConfig = async () => {
