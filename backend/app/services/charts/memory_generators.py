@@ -19,7 +19,6 @@ def generate_memory_usage_over_time(df: pd.DataFrame, period_type: str, color_by
         time_base="start",
         aggregation="sum",
         filter_nulls=True,
-        normalize_weeks=True,
     )
 
 
