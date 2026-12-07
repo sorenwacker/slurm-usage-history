@@ -335,6 +335,7 @@ The agent command `slurm-dashboard sync-config` reads the cluster from SLURM (`s
 - partitions: `slurm.nodes`, `slurm.total_cpus`, `slurm.total_nodes`, `slurm.max_time`, `slurm.default`, `slurm.state` are overwritten; `display_name` and `description` are kept
 - accounts: `slurm.description` and `slurm.organization` are overwritten; `display_name`, `short_name`, `faculty`, `department` are kept
 - cluster: `metadata.slurm_version`, `metadata.slurm_cluster_name`, and `metadata.last_hardware_sync` (UTC ISO 8601) are set
+- capacity history: `capacity_history`, the periods SLURM accounting recorded with their node count, CPUs, memory and GPUs, is replaced as a whole
 - entries no longer reported by SLURM are kept
 
 Fields the agent sends beyond those listed are ignored, so a cluster's agent key cannot change the identity fields set on the cluster page (`url`, `contact`, `owner`, `location`, description) or store other values in `clusters.yaml`.
