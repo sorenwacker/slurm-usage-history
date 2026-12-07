@@ -191,3 +191,31 @@ def test_upload_config_endpoint_rejects_non_inventory(client):
         files={"file": ("x.yaml", yaml.dump({"clusters": {}}), "application/x-yaml")},
     )
     assert response.status_code == 400
+
+
+def test_sync_keeps_the_identity_fields_set_on_the_cluster_page(config_path):
+    config = yaml.safe_load(config_path.read_text())
+    identity = {"url": "https://hpc.example.org", "contact": "hpc@example.org", "owner": "REIT", "location": "Delft"}
+    config["clusters"]["TEST"]["metadata"] = dict(identity)
+    config_path.write_text(yaml.dump(config))
+    reported = {"slurm_version": "24.05.1", "url": "https://evil.example", "contact": "x@example.org", "owner": "x"}
+
+    NodeDiscoveryService(config_path).sync_cluster("TEST", {**INVENTORY, "cluster": {**reported, "location": "x"}})
+
+    metadata = load(config_path)["metadata"]
+    assert {key: metadata[key] for key in identity} == identity
+    assert metadata["slurm_version"] == "24.05.1"
+    assert set(metadata) == {*identity, "slurm_version", "last_hardware_sync"}
+
+
+def test_sync_stores_only_the_documented_partition_and_account_facts(config_path):
+    partitions = {"gpu": {**INVENTORY["partitions"]["gpu"], "display_name": "x", "extra": {"nested": "x"}}}
+    accounts = {"ewi-insy": {"description": "INSY department", "organization": "ewi", "faculty": "x"}}
+
+    NodeDiscoveryService(config_path).sync_cluster(
+        "TEST", {**INVENTORY, "partitions": partitions, "accounts": accounts}
+    )
+
+    cluster = load(config_path)
+    assert cluster["partition_labels"]["gpu"] == {"slurm": INVENTORY["partitions"]["gpu"]}
+    assert cluster["account_labels"]["ewi-insy"]["slurm"] == {"description": "INSY department", "organization": "ewi"}
