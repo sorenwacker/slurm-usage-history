@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { hardwareMarkerLayout, isTimeAxis } from './hardwareMarkers';
 
 const CHANGES = [
-  { date: '2026-10-02', label: 'Cluster starts: 29 nodes, 1,152 CPUs, 60 GPUs, 15,500 GB memory' },
+  { date: '2026-10-02', label: 'Accounting record starts: 29 nodes, 1,152 CPUs, 60 GPUs, 15,500 GB memory' },
   { date: '2026-11-13', label: '+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111, memory 15,500 → 27,500 GB' },
 ];
 
@@ -18,10 +18,10 @@ describe('hardwareMarkerLayout', () => {
     expect(annotations[0]).toMatchObject({ x: '2026-11-13', text: '+17 nodes', hovertext: CHANGES[1].label });
   });
 
-  it('labels the start of the cluster', () => {
+  it('labels the start of the accounting record', () => {
     const { annotations } = hardwareMarkerLayout(CHANGES, '2026-09-01', '2026-12-31', '#888');
 
-    expect(annotations.map((a) => a.text)).toEqual(['Cluster starts', '+17 nodes']);
+    expect(annotations.map((a) => a.text)).toEqual(['Accounting record starts', '+17 nodes']);
   });
 
   it('includes changes on the first and last day of the range', () => {

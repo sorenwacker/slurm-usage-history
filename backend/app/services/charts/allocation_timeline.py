@@ -14,6 +14,7 @@ from .node_generators import (
     cluster_utilization,
     expand_nodelist,
     history_capacity_hours,
+    history_coverage,
 )
 from .period_axis import period_windows
 
@@ -76,6 +77,43 @@ def _synced_capacity(capacities: dict[str, dict[str, Any]], resource: str) -> bo
     )
 
 
+def _per_period(df: pd.DataFrame, windows: list[tuple[Any, pd.Timestamp, pd.Timestamp]]) -> dict[int, pd.DataFrame]:
+    node_hours = _node_hours_per_period(df, windows)
+    return dict(tuple(node_hours.groupby("period"))) if not node_hours.empty else {}
+
+
+def _cut(
+    period: tuple[Any, pd.Timestamp, pd.Timestamp], covered: tuple[pd.Timestamp, pd.Timestamp]
+) -> tuple[Any, pd.Timestamp, pd.Timestamp]:
+    """The period cut to the covered part; empty (start == end) outside it, keeping the windows in order."""
+    label, start, end = period
+    cut_start = min(max(start, covered[0]), end)
+    return label, cut_start, max(min(end, covered[1]), cut_start)
+
+
+def _period_values(
+    period_hours: pd.DataFrame | None,
+    length: pd.Timedelta,
+    capacities: dict[str, dict[str, Any]],
+    divide_by: dict[str, float | None],
+    recorded: dict[str, float | None],
+    from_history: bool,
+) -> dict[str, float | None]:
+    """One period's allocation per resource, dividing by ``divide_by`` (recorded capacity) or the last sync."""
+    hours = length.total_seconds() / 3600.0
+    if period_hours is None:
+        # No job ran: 0 % wherever the capacity of the period is known
+        return {
+            r: 0.0 if ((recorded[r] or 0) > 0 if from_history else _synced_capacity(capacities, r)) else None
+            for r in RESOURCES
+        }
+    values = cluster_utilization(period_hours, capacities, hours, divide_by)
+    if from_history:
+        # Before the record there is no capacity: a gap, not 0 %
+        values.update({r: None for r in RESOURCES if not recorded[r]})
+    return values
+
+
 def allocation_over_time(
     df: pd.DataFrame,
     period_type: str,
@@ -100,28 +138,22 @@ def allocation_over_time(
     recorded_over_range = history_capacity_hours(capacity_history, window) if capacity_history else {}
     from_history = {resource: recorded_over_range.get(resource) is not None for resource in RESOURCES}
     windows = period_windows(period_type, *window)
-    node_hours = _node_hours_per_period(df, windows)
-    per_period = dict(tuple(node_hours.groupby("period"))) if not node_hours.empty else {}
+    per_period = _per_period(df, windows)
+    # History resources count jobs only inside the record; each period is cut to the covered part
+    covered = history_coverage(capacity_history, window) if any(from_history.values()) else None
+    covered_windows = [_cut(period, covered) for period in windows] if covered else windows
+    per_covered = _per_period(df, covered_windows) if covered_windows is not windows else per_period
     chart: dict[str, Any] = {"x": [], **{resource: [] for resource in RESOURCES}}
     for index, (label, start, end) in enumerate(windows):
-        hours = (end - start).total_seconds() / 3600.0
         recorded = history_capacity_hours(capacity_history, (start, end)) if capacity_history else {}
         history_capacity = {r: recorded.get(r) if from_history[r] else None for r in RESOURCES}
-        period_hours = per_period.get(index)
-        if period_hours is None:
-            # No job ran: 0 % wherever the capacity of the period is known
-            known = {
-                r: (history_capacity[r] or 0) > 0 if from_history[r] else _synced_capacity(capacities, r)
-                for r in RESOURCES
-            }
-            values: dict[str, float | None] = {r: 0.0 if known[r] else None for r in RESOURCES}
-        else:
-            values = cluster_utilization(period_hours, capacities, hours, history_capacity)
-            for resource in RESOURCES:
-                if from_history[resource] and not history_capacity[resource]:
-                    values[resource] = None  # before the cluster's first recorded capacity
+        _, cut_start, cut_end = covered_windows[index]
+        last_sync = _period_values(per_period.get(index), (end - start), capacities, {}, history_capacity, False)
+        history = _period_values(
+            per_covered.get(index), (cut_end - cut_start), capacities, history_capacity, history_capacity, True
+        )
         chart["x"].append(label)
         for resource in RESOURCES:
-            chart[resource].append(values[resource])
+            chart[resource].append(history[resource] if from_history[resource] else last_sync[resource])
     chart["capacity_source"] = {r: "history" if from_history[r] else "last sync" for r in RESOURCES}
     return chart

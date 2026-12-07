@@ -94,6 +94,7 @@ export interface ClusterUtilization {
   memory: number | null;
   memory_coverage: number;  // share of jobs with known requested memory
   capacity_source?: Record<'cpu' | 'gpu' | 'memory', 'history' | 'last sync'>;
+  capacity_covers?: { start: string; end: string } | null;  // part of the range the capacity record covers, when not all of it
 }
 
 export interface ChartData {

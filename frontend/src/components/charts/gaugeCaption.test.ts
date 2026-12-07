@@ -12,4 +12,10 @@ describe('gaugeCaption', () => {
     );
     expect(gaugeCaption(undefined)).toBe(gaugeCaption('last sync'));
   });
+
+  it('names the dates the accounting record covers when it starts inside the range', () => {
+    expect(gaugeCaption('history', { start: '2026-10-02', end: '2026-12-07' })).toBe(
+      'Capacity as SLURM accounting recorded it for each period of the range. The record covers 2026-10-02 to 2026-12-07 of the range; jobs before it are not counted.',
+    );
+  });
 });

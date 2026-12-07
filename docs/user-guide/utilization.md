@@ -41,13 +41,14 @@ Utilization is capped at 100 % per node; values above 100 % indicate that the co
 
 ## Cluster gauges
 
-With a capacity history, the gauges divide the resource-hours of all jobs in the range by the capacity SLURM accounting recorded over it:
+With a capacity history, the gauges cover the part of the range that the record covers, from the start of its first period to the end of its last (open-ended for the current period), and divide the resource-hours of the jobs in that part by the capacity SLURM accounting recorded over it:
 
 ```
-cluster_utilization = sum over nodes of resource_hours(node) / sum over periods of (capacity(period) * hours the period overlaps the range)
+covered = range ∩ [start of the first period, end of the last period]
+cluster_utilization = sum over nodes of resource_hours(node, covered) / sum over periods of (capacity(period) * hours the period overlaps covered)
 ```
 
-`capacity(period)` is the period's CPUs, GPUs or memory as SLURM recorded them; a range before the cluster's first period has no capacity there. When a period overlapping the range has no GPU count (`gres/gpu` not in `AccountingStorageTRES`), the GPU gauge uses the last sync instead, as below.
+`capacity(period)` is the period's CPUs, GPUs or memory as SLURM recorded them. Jobs before the record count in neither sum: the cluster can have run jobs before its accounting record starts (see [Hardware changes](dashboard.md#hardware-changes)), and its capacity then is not known. When the record covers only part of the range, the gauge caption names the covered dates; a range entirely before the record has no gauge. When a period overlapping the range has no GPU count (`gres/gpu` not in `AccountingStorageTRES`), the GPU gauge uses the last sync instead, as below.
 
 Without a capacity history, the gauges show capacity-weighted utilization over **all configured nodes** with known capacity from the last sync, regardless of the hide/sort options of the node charts:
 
@@ -67,7 +68,7 @@ Each resource section has an "allocation over time" chart: the cluster gauge com
 allocation(period) = resource-hours of all jobs inside the period / capacity-hours of the period
 ```
 
-Resource-hours are counted like the gauge: jobs overlapping the period, clipped to it, so a job running across two periods counts in both with the hours it ran in each. Capacity-hours come from the capacity history, weighted by the hours each recorded period overlaps the binning period, so the period of a hardware change mixes the old and new capacity. Without a capacity history (or without a GPU count for the GPU chart), the capacity from the last sync is used for every period, as for the gauge, and the chart caption says so. The first and last periods are clipped to the selected date range. A period before the cluster's first recorded capacity has no value and is drawn as a gap. The chart is cluster-wide; the colour dimension in the sidebar does not split it.
+Resource-hours are counted like the gauge: jobs overlapping the period, clipped to it, so a job running across two periods counts in both with the hours it ran in each. Capacity-hours come from the capacity history, weighted by the hours each recorded period overlaps the binning period, so the period of a hardware change mixes the old and new capacity. Without a capacity history (or without a GPU count for the GPU chart), the capacity from the last sync is used for every period, as for the gauge, and the chart caption says so. The first and last periods are clipped to the selected date range. A period before the accounting record has no value and is drawn as a gap; in a period the record covers only partly, both resource-hours and capacity-hours are counted over the covered part, as for the gauge. The chart is cluster-wide; the colour dimension in the sidebar does not split it.
 
 ## Where to look when a number is surprising
 
