@@ -29,6 +29,8 @@ The frontend must be built before packaging:
 
 This creates `frontend/dist/` which will be included in the wheel at `backend/app/static/`.
 
+`backend/app/static/` is build output and not tracked; run `./build_frontend.sh` before every package build.
+
 ### 2. Build Python Package
 
 ```bash

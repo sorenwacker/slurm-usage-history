@@ -356,6 +356,10 @@ uv run pre-commit install
 
 The hooks run ruff (lint + format), vulture, and mypy on every commit. CI runs the same checks in the `lint:python` job plus the full test suites; no test job is allowed to fail.
 
+## What the repository holds
+
+Build output is not tracked: `frontend/dist/`, `backend/app/static/` (the frontend copy that `./build_frontend.sh` makes for the wheel), and `site/` and `public/` (the documentation build) are in `.gitignore`, and a test fails if any of them is tracked. Code reviews and security audits are kept outside the repository, because they list defects before they are fixed; a test fails if a file under `docs/` is named like a review or audit. The documentation site loads no third-party resources: the theme's font loading is off, so pages use the reader's system fonts instead of Google Fonts.
+
 ## Frontend styling
 
 Colors, radii, shadows, fonts, and spacing come from the custom properties declared in `frontend/src/App.css` (`--bg-*`, `--text-*`, `--border`, `--radius-*`, `--shadow-*`, `--font-*`, `--space-*`). The printable report page is always light and uses its own `--report-*` properties, declared on `.report-page` in the same file. A `var(--name)` whose name is not declared in any stylesheet is invalid CSS and silently drops the declaration. Gate: `frontend/src/theme/cssTokens.test.ts` fails on any undeclared name. Color literals live only in `App.css`; the same test fails on a hex or `rgb()` literal in any other stylesheet.
