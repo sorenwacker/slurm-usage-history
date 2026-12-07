@@ -2022,7 +2022,7 @@ wheels = [
 ]
 
 [[package]]
-name = "slurm-dashboard"
+name = "slurm-usage-history"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },

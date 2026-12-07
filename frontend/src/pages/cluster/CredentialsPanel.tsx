@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { adminClient, type Cluster } from '../../api/adminClient';
 import { agentSetupCommand } from './setupCommand';
 
-const AGENT_PACKAGE = 'slurm-dashboard[agent]';
+const AGENT_PACKAGE = 'slurm-usage-history[agent]';
 const AGENT_REPO = 'https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git';
 const INSTALL_COMMANDS = [
   { label: 'uv', install: `uv tool install --python 3.12 '${AGENT_PACKAGE} @ git+${AGENT_REPO}'` },
