@@ -10,7 +10,9 @@ def main():
     try:
         import uvicorn
     except ImportError:
-        print("Error: uvicorn not installed. Install with: pip install slurm-dashboard[web]")
+        print(
+            "Error: uvicorn not installed. Install with: pip install 'slurm-dashboard[web] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'"
+        )
         sys.exit(1)
 
     # Configure logging
