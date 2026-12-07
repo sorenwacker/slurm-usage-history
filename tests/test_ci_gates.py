@@ -61,7 +61,7 @@ def test_token_is_read_only(path):
         "ruff format --check",
         "mypy",
         "vulture",
-        "tsc --noEmit",
+        "npm run build",
         "eslint",
         "vitest",
         "mkdocs build",

@@ -216,7 +216,7 @@ Every pull request to `main` runs these GitHub Actions jobs; all must pass, and 
 
 - Backend and chart tests (`pytest`)
 - Lint: `ruff check` including the `S` (bandit) and `T20` (print) rules, `ruff format --check`, `mypy`, `vulture`
-- Frontend: `tsc --noEmit`, `eslint`, `vitest`
+- Frontend: `npm run build` (the production type check `tsc -b` and the Vite build, the same steps the deploy runs), `eslint`, `vitest`
 - Secret scan: `gitleaks` over every tracked file and the pull request's commits, with the rules in `.gitleaks.toml` (the defaults plus bcrypt hashes)
 - Documentation build
 
