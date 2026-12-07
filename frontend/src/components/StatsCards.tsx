@@ -1,6 +1,7 @@
 import React from 'react';
 import type { AggregatedChartsResponse } from '../types';
 import { formatNumber, formatCompact } from '../utils/format';
+import { hardwareCard } from '../utils/clusterHardware';
 
 interface StatsCardsProps {
   data: AggregatedChartsResponse | undefined;
@@ -12,6 +13,7 @@ const StatsCards: React.FC<StatsCardsProps> = ({ data }) => {
   }
 
   const { summary } = data;
+  const hardware = hardwareCard(data.cluster_hardware);
 
   return (
     <div className="stats-grid">
@@ -44,6 +46,15 @@ const StatsCards: React.FC<StatsCardsProps> = ({ data }) => {
           <h4>Total Memory GB-Hours</h4>
           <div className="stat-value">{formatCompact(summary.total_memory_gb_hours)}</div>
           <div className="stat-label">{formatNumber(Math.round(summary.total_memory_gb_hours))} GB-hours allocated</div>
+        </div>
+      )}
+
+      {hardware && (
+        <div className="stat-card stat-hardware">
+          <h4>Cluster Hardware</h4>
+          <div className="stat-value">{hardware.value}</div>
+          <div className="stat-label">{hardware.detail}</div>
+          <div className="stat-label">{hardware.note}</div>
         </div>
       )}
     </div>

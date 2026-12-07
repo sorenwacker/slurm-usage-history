@@ -897,6 +897,7 @@ body {
 .stat-card.stat-cpu { border-left: 4px solid var(--metric-cpu); }
 .stat-card.stat-gpu { border-left: 4px solid var(--metric-gpu); }
 .stat-card.stat-memory { border-left: 4px solid var(--metric-memory); }
+.stat-card.stat-hardware { border-left: 4px solid var(--text-secondary); }
 
 .stat-card h4 {
   font-family: var(--font-body);

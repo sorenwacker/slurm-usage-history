@@ -1,4 +1,5 @@
 import type { HardwareChange } from '../components/charts/hardwareMarkers';
+import type { ClusterHardware } from '../utils/clusterHardware';
 export interface JobRecord {
   JobID: string;
   User: string;
@@ -142,6 +143,7 @@ export interface PieChartData {
 
 export interface AggregatedChartsResponse {
   hardware_changes?: HardwareChange[];  // days the cluster's hardware changed (docs/user-guide/dashboard.md)
+  cluster_hardware?: ClusterHardware | null;  // hardware at the end of the range, for the hardware card
   summary: {
     total_jobs: number;
     total_cpu_hours: number;
