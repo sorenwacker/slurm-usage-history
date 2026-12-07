@@ -6,6 +6,7 @@ import useDarkMode from '../hooks/useDarkMode';
 import { useTimingStats } from '../hooks/useTimingStats';
 import { useProcessedNodeData, useClusterUtilization } from '../hooks/useProcessedNodeData';
 import { UsersJobsSection, ResourceSection, TimingSection } from './charts/sections';
+import { HardwareChangesContext } from './charts/hardwareMarkers';
 
 interface ChartsProps {
   data: AggregatedChartsResponse | undefined;
@@ -14,6 +15,8 @@ interface ChartsProps {
   normalizeNodeUsage: boolean;
   colorBy: string;
   periodType: string;
+  startDate: string;
+  endDate: string;
 }
 
 const Charts: React.FC<ChartsProps> = ({
@@ -23,6 +26,8 @@ const Charts: React.FC<ChartsProps> = ({
   normalizeNodeUsage,
   colorBy,
   periodType,
+  startDate,
+  endDate,
 }) => {
   const { chartColors, isDark } = useDarkMode();
   const timingStats = useTimingStats(data);
@@ -74,6 +79,7 @@ const Charts: React.FC<ChartsProps> = ({
   };
 
   return (
+    <HardwareChangesContext.Provider value={{ changes: data.hardware_changes ?? [], start: startDate, end: endDate }}>
     <div>
       <UsersJobsSection
         data={data}
@@ -106,6 +112,7 @@ const Charts: React.FC<ChartsProps> = ({
         timingStats={timingStats}
       />
     </div>
+    </HardwareChangesContext.Provider>
   );
 };
 

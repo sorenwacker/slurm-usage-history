@@ -253,6 +253,8 @@ const Dashboard: React.FC = () => {
                     normalizeNodeUsage={overviewState.normalizeNodeUsage}
                     colorBy={overviewState.colorBy}
                     periodType={actualPeriodType}
+                    startDate={overviewState.startDate}
+                    endDate={overviewState.endDate}
                   />
                 </>
               )}

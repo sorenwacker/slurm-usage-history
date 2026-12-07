@@ -3,6 +3,7 @@ import Plot from './Plot';
 import type { ChartData } from '../../types';
 import { adjustColorForDarkMode } from './chartHelpers';
 import type { ChartColors } from '../../hooks/useDarkMode';
+import { useHardwareMarkers } from './hardwareMarkers';
 
 interface StackedPercentageChartProps {
   data: ChartData;
@@ -17,6 +18,7 @@ const StackedPercentageChart: React.FC<StackedPercentageChartProps> = ({
   chartColors,
   isDark,
 }) => {
+  const markers = useHardwareMarkers(chartColors.textColor, data.x);
   if (!data.x || data.x.length === 0) return null;
 
   return (
@@ -57,6 +59,8 @@ const StackedPercentageChart: React.FC<StackedPercentageChartProps> = ({
               tickfont: { color: chartColors.textColor },
             },
             barmode: 'stack',
+            shapes: markers.shapes,
+            annotations: markers.annotations,
             showlegend: true,
             legend: {
               orientation: 'h',
