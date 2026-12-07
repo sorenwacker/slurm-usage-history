@@ -29,6 +29,7 @@ export interface Cluster {
   api_key_created: string;
   active: boolean;
   archived?: boolean;
+  last_config_sync?: string | null;  // only in the cluster list
   created_at: string;
   updated_at: string;
   last_submission?: string;
