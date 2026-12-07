@@ -21,7 +21,7 @@ Web dashboard for SLURM cluster usage analytics powered by DuckDB.
 ### Installation
 
 ```bash
-pip install "slurm-dashboard[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
 ```
 
 Install from the GitLab repository, never by package name alone; see [Installation](getting-started/installation.md).

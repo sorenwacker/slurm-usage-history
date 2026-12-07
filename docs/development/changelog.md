@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The Python package is renamed from `slurm-dashboard` to `slurm-usage-history`, the repository's name, because `slurm-dashboard` on PyPI belongs to another project. The commands stay `slurm-dashboard`, `slurm-dashboard-server` and `slurm-dashboard-wait-times`, so cron lines and config files are unchanged. Agents installed with uv under the old name need one reinstall: `uv tool uninstall slurm-dashboard`, then install `slurm-usage-history[agent]` from the repository (see Cluster Setup)
+
 ### Security
 - Install instructions no longer install `slurm-dashboard` from PyPI. That name on PyPI belongs to another project (andropar/slurmboard), so the quick start, the installation guide (including the service-user install of a production server) and the agent guide installed that software instead of this dashboard. Every install now names the GitLab repository; the PyPI publishing guide, the PyPI badges and the `sdrwacker/` repository URLs are removed. A test fails on any install command that does not name this project's repository, a wheel or the checkout
 

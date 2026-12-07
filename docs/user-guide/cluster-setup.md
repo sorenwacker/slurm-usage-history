@@ -20,13 +20,20 @@ Quick guide for installing and configuring the SLURM data collection agent on yo
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Install the agent
-uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
 
 # Verify installation
 slurm-dashboard --help
 ```
 
-To update later: `uv tool upgrade slurm-dashboard`.
+To update later: `uv tool upgrade slurm-usage-history`.
+
+Agents installed before 0.8.10 were installed under the package name `slurm-dashboard`, and `uv tool upgrade` cannot follow the rename. Replace them once; the `slurm-dashboard` command, the config file and cron lines stay as they are:
+
+```bash
+uv tool uninstall slurm-dashboard
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+```
 
 ### Alternative: Using venv
 
@@ -38,7 +45,7 @@ python3 -m venv ~/slurm-dash-venv
 source ~/slurm-dash-venv/bin/activate
 
 # Install the agent
-pip install "git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-dashboard[agent]"
+pip install "git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-usage-history[agent]"
 
 # Verify installation
 slurm-dashboard --help
@@ -73,7 +80,7 @@ The admin panel shows the command in two variants; use whichever tool is availab
 With uv:
 
 ```bash
-uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
 slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
@@ -81,7 +88,7 @@ slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 With pip (inside an activated venv):
 
 ```bash
-pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-dashboard[agent]' && \
+pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-usage-history[agent]' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
 slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
@@ -338,8 +345,8 @@ sacctmgr show configuration
 The agent pins `pyarrow<15` and `numpy<2`, which have no wheels for Python 3.13 or later, so pip or uv tries to compile them and fails. Install with a supported interpreter:
 
 ```bash
-uv tool uninstall slurm-dashboard
-uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+uv tool uninstall slurm-usage-history
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
 ```
 
 ### Git Not Found During Install
@@ -347,7 +354,7 @@ uv tool install --python 3.12 'slurm-dashboard[agent] @ git+https://gitlab.ewi.t
 uv and pip call `git` for `git+https://` sources. If the node has no `git`, install from the repository archive instead:
 
 ```bash
-uv tool install --python 3.12 'slurm-dashboard[agent] @ https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history/-/archive/main/slurm-usage-history-main.tar.gz'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history/-/archive/main/slurm-usage-history-main.tar.gz'
 ```
 
 ### Command Not Found
@@ -371,7 +378,7 @@ If you can't access GitLab from the cluster, ask your administrator to:
 
 1. Build the wheel file on a machine with GitLab access
 2. Copy it to the cluster
-3. Install with: `pip install slurm_dashboard-*.whl[agent]`
+3. Install with: `pip install slurm_usage_history-*.whl[agent]`
 
 ## Security Considerations
 
