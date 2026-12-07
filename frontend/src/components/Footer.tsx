@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
+import { apiDocsUrl } from '../utils/apiDocs';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const docsUrl = apiDocsUrl(import.meta.env.DEV, import.meta.env.VITE_API_URL || '');
   const [version, setVersion] = useState<string>('');
 
   useEffect(() => {
@@ -32,14 +34,14 @@ const Footer: React.FC = () => {
           >
             GitLab Repository
           </a>
-          {' • '}
-          <a
-            href={`${import.meta.env.VITE_API_URL || ''}/docs`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            API Documentation
-          </a>
+          {docsUrl && (
+            <>
+              {' • '}
+              <a href={docsUrl} target="_blank" rel="noopener noreferrer">
+                API Documentation
+              </a>
+            </>
+          )}
         </p>
       </div>
     </footer>
