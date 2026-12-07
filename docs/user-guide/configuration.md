@@ -344,25 +344,22 @@ The sync never generates descriptions or display names. The configuration is rel
 
 ## Security Best Practices
 
-1. **Use strong passwords:**
+1. **Generate the signing keys** `SECRET_KEY` and `ADMIN_SECRET_KEY` at random:
    ```bash
-   # Generate with:
-   python -c "import secrets; print(secrets.token_urlsafe(32))"
+   python -c "import secrets; print(secrets.token_urlsafe(64))"
    ```
 
-2. **Prefer SAML authentication** for user access (no password storage needed)
+2. **Rotate API keys periodically** via the admin panel
 
-3. **Keep admin passwords for emergency access** only
+3. **Use HTTPS** for all dashboard access
 
-4. **Rotate API keys periodically** via admin panel
-
-5. **Use HTTPS** for all dashboard access (already configured)
-
-6. **Restrict .env file permissions:**
+4. **Restrict .env file permissions** to the service user:
    ```bash
-   chmod 600 /opt/slurm-usage-history/.env
-   chown slurmusage:slurmusage /opt/slurm-usage-history/.env
+   chmod 600 .env
+   chown <service user> .env
    ```
+
+5. **Server errors reveal no internals:** a server error (500) returns only a short message naming the operation that failed, such as `Error generating charts`; the exception and its traceback go to the server's error log. Client errors (400) on agent uploads include the parser's message, such as the line of a YAML syntax error, because it concerns the uploaded file and helps the operator fix it.
 
 ---
 

@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - After SAML login and logout the dashboard redirects only to its own pages or to an origin in `CORS_ORIGINS`; `redirect_to` and `RelayState` pointing elsewhere redirect to `/`. A crafted login link could send a user to another site after a genuine sign-in
 - `sync-config` uploads set only the documented cluster, partition and account fields; other fields are ignored. An agent key could overwrite the cluster's contact, owner, URL and location set in the admin panel
+- Server errors (500) return only the name of the failed operation; exception text and tracebacks, which named file paths and library internals, go to the error log only
 
 ## [0.8.5] - 2026-12-07
 
