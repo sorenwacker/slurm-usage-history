@@ -101,3 +101,30 @@ def test_run_command_continues_when_sync_fails(agent_config, monkeypatch, capsys
 
     assert exc.value.code == 0
     assert "scontrol missing" in capsys.readouterr().err
+
+
+def run_with(agent_config, monkeypatch, *flags):
+    """Run the agent with the given flags; returns the steps it took, in order."""
+    order = []
+    monkeypatch.setattr(cluster_agent, "sync_config", lambda _path, _dry_run: order.append("sync"))
+
+    class Result:
+        returncode = 0
+
+    monkeypatch.setattr(cluster_agent.subprocess, "run", lambda _cmd, **_kwargs: order.append("exporter") or Result())
+    args = cluster_agent.build_parser().parse_args(["run", "--config", str(agent_config), *flags])
+    with pytest.raises(SystemExit):
+        args.func(args)
+    return order
+
+
+def test_a_plain_run_syncs_the_configuration_first(agent_config, monkeypatch):
+    assert run_with(agent_config, monkeypatch) == ["sync", "exporter"]
+
+
+def test_no_sync_config_skips_the_sync(agent_config, monkeypatch):
+    assert run_with(agent_config, monkeypatch, "--no-sync-config") == ["exporter"]
+
+
+def test_the_old_sync_config_flag_is_still_accepted(agent_config, monkeypatch):
+    assert run_with(agent_config, monkeypatch, "--sync-config") == ["sync", "exporter"]
