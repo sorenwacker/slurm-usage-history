@@ -19,6 +19,10 @@ A period whose jobs all lack the measured column, for example CPU efficiency bef
 
 Histograms of per-period values (jobs per period, hours per period) only use periods in which at least one job started.
 
+## Names in charts
+
+Account, partition, node, QOS, state and user names come from SLURM through the agent. Charts show them as plain text: markup in a name, such as `<a href="...">` or `<b>`, is displayed literally and never becomes a link or formatting.
+
 ## Switching cluster
 
 The Users filter and colour by User are shown to admins only; see [Roles and access](configuration.md#roles-and-access).
