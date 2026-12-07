@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- A new cluster appears in the dashboard with its first upload; its data directory was only found at startup, so it stayed invisible, or listed without a date range, until the service restarted
+
 ### Security
 - The admin token is an `HttpOnly`, `SameSite=Strict` cookie instead of a value in the page's `localStorage`, where any script running in the page could read it; Bearer headers are no longer accepted on admin routes
 - The container image builds and serves the frontend itself, runs as an unprivileged user without auto-reload, and pins its base images by digest; compose publishes ports on `127.0.0.1` only, and the separate nginx frontend image is removed. The install guide creates `.env` with mode 600

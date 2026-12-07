@@ -297,7 +297,7 @@ The demo cluster (Create demo cluster on the Clusters page) is replaced each tim
 
 A cluster is **active**, **inactive** or **archived**; the cluster list shows the status and the buttons to change it.
 
-- **Active**: the agent's key is accepted and the cluster appears in the dashboard's cluster selector.
+- **Active**: the agent's key is accepted and the cluster appears in the dashboard's cluster selector. A new cluster appears with its first upload, without a restart.
 - **Inactive**: uploads are refused and the cluster is hidden from the dashboard, but its keys are kept. Activating it again resumes uploads with the same key. Use this to pause a cluster temporarily or to hide a test cluster.
 - **Archived**: for a decommissioned cluster. Archiving deletes the cluster's API key hash and any unused deploy key, so no agent can upload to it. Its history stays visible in the dashboard, marked "(archived)" in the cluster selector and listed after the active clusters. An archived cluster has no key to rotate and no deploy key can be generated for it; it cannot be activated or deactivated. Restoring it makes it active again without a key; to resume uploads, generate a deploy key and run `setup` on the cluster again.
 
