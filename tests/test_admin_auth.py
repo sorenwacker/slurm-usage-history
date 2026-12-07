@@ -1,7 +1,7 @@
 """Admin tokens must not be forgeable with a key that ships in the repository."""
 
 import logging
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -13,7 +13,7 @@ PLACEHOLDER = "change-this-to-a-random-secret-key-in-production"
 
 
 def forged(sub: str, key: str) -> str:
-    return jwt.encode({"sub": sub, "exp": datetime.utcnow() + timedelta(hours=1)}, key, algorithm="HS256")
+    return jwt.encode({"sub": sub, "exp": datetime.now(UTC) + timedelta(hours=1)}, key, algorithm="HS256")
 
 
 @pytest.fixture

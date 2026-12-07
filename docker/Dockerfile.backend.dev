@@ -1,4 +1,4 @@
-FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 WORKDIR /app
 
@@ -34,7 +34,7 @@ RUN uv pip install --system ".[web]"
 RUN rm -rf /app/src
 
 # Fix version lookup - package name is slurm-dashboard not slurm_usage_history
-RUN sed -i 's/__version__ = version(__name__)/__version__ = version("slurm-dashboard")/g' /usr/local/lib/python3.11/site-packages/slurm_usage_history/__init__.py
+RUN sed -i 's/__version__ = version(__name__)/__version__ = version("slurm-dashboard")/g' /usr/local/lib/python3.12/site-packages/slurm_usage_history/__init__.py
 
 # Create SAML directories
 RUN mkdir -p /app/saml/certs

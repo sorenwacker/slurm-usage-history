@@ -17,6 +17,7 @@ from ..core.admin_auth import (
     development_without_saml,
     get_current_superadmin,
 )
+from ..core.clock import parse_utc, utc_now
 from ..core.config import get_settings
 from ..core.errors import server_error
 from ..datastore_singleton import get_datastore
@@ -536,8 +537,6 @@ async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_curre
             detail="Cluster not found",
         )
 
-    from datetime import datetime
-
     deploy_key_exists = cluster.get("deploy_key_hash") is not None
     deploy_key_used = cluster.get("deploy_key_used", False)
     deploy_key_created = cluster.get("deploy_key_created")
@@ -548,8 +547,7 @@ async def get_deploy_key_status(cluster_id: str, _admin: str = Depends(get_curre
     # Check if expired
     is_expired = False
     if deploy_key_expires_at:
-        expires_dt = datetime.fromisoformat(deploy_key_expires_at)
-        is_expired = datetime.utcnow() > expires_dt
+        is_expired = utc_now() > parse_utc(deploy_key_expires_at)
 
     # Determine validity
     is_valid = deploy_key_exists and not deploy_key_used and not is_expired

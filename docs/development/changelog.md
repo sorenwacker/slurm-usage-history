@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The container image builds and serves the frontend itself, runs as an unprivileged user without auto-reload, and pins its base images by digest; compose publishes ports on `127.0.0.1` only, and the separate nginx frontend image is removed. The install guide creates `.env` with mode 600
 
 ### Changed
+- CI, the GitLab mirror, the container images and the production deployment run Python 3.12; 3.11 stays supported. GitLab CI ran Python 3.10, which the package does not support, and Node 20, which cannot build plotly.js 4
 - The cluster setup guide explains how to see that a cluster's configuration sync has stopped while its jobs still arrive, and the utilization page states that one capacity per node, from the last sync, is used for every date range
 - The proxy examples forward every path to the dashboard and no longer set `X-Frame-Options`: a proxy that serves the frontend from disk sends pages without the Content-Security-Policy, whose `frame-ancestors` replaces `X-Frame-Options`
 
