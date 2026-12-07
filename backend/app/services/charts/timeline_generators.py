@@ -32,7 +32,6 @@ def _generate_timeline(
     aggregation: Literal["sum", "mean", "nunique", "count"],
     filter_nulls: bool = False,
     filter_positive: bool = False,
-    normalize_weeks: bool = False,
 ) -> dict[str, Any]:
     """Generic timeline aggregation function.
 
@@ -45,7 +44,6 @@ def _generate_timeline(
         aggregation: Aggregation method (sum, mean, nunique, count)
         filter_nulls: Filter out null values in value_column before aggregation
         filter_positive: Filter to only positive values in value_column
-        normalize_weeks: Normalize week timestamps to Monday 00:00:00
 
     Returns:
         Without color_by: {"x": [...], "y": [...]}
@@ -77,12 +75,6 @@ def _generate_timeline(
     # Keep only the columns this chart aggregates so the filters below copy little
     needed = [time_column] + [c for c in (value_column, color_by) if c and c in df_copy.columns and c != time_column]
     df_copy = df_copy[needed].copy()
-
-    # Normalize week timestamps to Monday 00:00:00 if needed
-    if normalize_weeks and period_type == "week" and time_column in df_copy.columns:
-        df_copy = df_copy.copy() if df_copy is df else df_copy
-        df_copy[time_column] = pd.to_datetime(df_copy[time_column])
-        df_copy[time_column] = df_copy[time_column].dt.to_period("W-MON").dt.start_time
 
     # Apply filters if needed
     if filter_nulls and value_column:
@@ -192,7 +184,6 @@ def generate_cpu_usage_over_time(
         color_by=color_by,
         time_base="start",
         aggregation="sum",
-        normalize_weeks=True,
     )
 
 
@@ -217,7 +208,6 @@ def generate_gpu_usage_over_time(
         color_by=color_by,
         time_base="start",
         aggregation="sum",
-        normalize_weeks=True,
     )
 
 

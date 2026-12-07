@@ -49,3 +49,24 @@ def test_upload_uses_the_shared_derivation():
 
     assert "add_period_columns(" in source
     assert ".to_period(" not in source
+
+
+def test_data_stored_with_other_period_labels_gets_the_axis_labels_when_read(tmp_path):
+    # Older writers stored weeks and months as timestamps, weeks not always on the Monday
+    stored = JOBS.assign(
+        StartYearWeek=pd.to_datetime(["2024-06-04"]),
+        StartYearMonth=pd.to_datetime(["2024-06-01"]),
+        SubmitYearWeek=pd.to_datetime(["2024-06-04"]),
+        SubmitYearMonth=pd.to_datetime(["2024-06-01"]),
+    )
+    data_dir = tmp_path / "Demo" / "data"
+    data_dir.mkdir(parents=True)
+    stored.to_parquet(data_dir / "jobs_2024.parquet")
+    Singleton._instances = {}
+    try:
+        df = DuckDBDataStore(str(tmp_path)).filter("Demo", format_accounts=False)
+    finally:
+        Singleton._instances = {}
+
+    for period, column in (("week", "StartYearWeek"), ("month", "StartYearMonth"), ("week", "SubmitYearWeek")):
+        assert df[column].iloc[0] == period_axis(period, *DAY)[0], column
