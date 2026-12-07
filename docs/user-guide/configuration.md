@@ -361,6 +361,8 @@ The sync never generates descriptions or display names. The configuration is rel
 
 5. **Server errors reveal no internals:** a server error (500) returns only a short message naming the operation that failed, such as `Error generating charts`; the exception and its traceback go to the server's error log. Client errors (400) on agent uploads include the parser's message, such as the line of a YAML syntax error, because it concerns the uploaded file and helps the operator fix it.
 
+6. **Response headers:** every response carries a Content-Security-Policy: scripts, styles, images, fonts and API requests only from the dashboard's own origin (styles also inline, which Plotly needs; images also `data:` and `blob:` for chart export), no plugins, forms only to the dashboard, and `frame-ancestors 'none'`, so no other site can embed the dashboard in a frame. Under production rules the interactive API documentation (`/docs`, `/redoc`, `/openapi.json`) is off, because it lists every admin route; it is available in development, and the footer links to it only in development builds.
+
 ---
 
 ## Troubleshooting
