@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+- After SAML login and logout the dashboard redirects only to its own pages or to an origin in `CORS_ORIGINS`; `redirect_to` and `RelayState` pointing elsewhere redirect to `/`. A crafted login link could send a user to another site after a genuine sign-in
+
 ## [0.8.5] - 2026-12-07
 
 ### Added
