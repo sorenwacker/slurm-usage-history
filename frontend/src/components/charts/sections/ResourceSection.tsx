@@ -12,6 +12,7 @@ import TimelineChart from '../TimelineChart';
 import { COLORS } from '../chartHelpers';
 import { dimensionLabel } from '../captionHelpers';
 import { gaugeCaption } from '../gaugeCaption';
+import { allocationSeries } from '../allocationTimeline';
 
 export interface ResourceSectionConfig {
   title: string;            // section heading, e.g. "CPU"
@@ -66,6 +67,7 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
   const dim = dimensionLabel(colorBy);
   const gaugeValue = utilization[config.gaugeKey];
   const showGauge = gaugeValue !== null && nodeChart?.normalized;
+  const allocation = allocationSeries(data.allocation_over_time, config.gaugeKey);
 
   if (!hasData(overTime) && !hasData(perJob) && !(nodeChart && nodeChart.x.length > 0)) return null;
 
@@ -182,6 +184,29 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
               />
             </div>
           )}
+        </div>
+      )}
+
+      {allocation && (
+        <div className="efficiency-row" style={{ marginTop: 'var(--space-md)' }}>
+          <div className="card">
+            <h3>
+              {config.gaugeTitle} over time
+              <span className="card-subtitle"> (allocated / capacity)</span>
+            </h3>
+            <StackedAreaChart
+              data={{ x: allocation.x as string[], y: allocation.y as number[] }}
+              xTitle="Period"
+              yTitle="Allocated (%)"
+              defaultColor={config.color}
+              colorMap={null}
+              defaultName={config.gaugeTitle}
+              chartType="area"
+              periodType={periodType}
+              chartColors={chartColors}
+            />
+            <ChartCaption text={`Allocated share of the cluster's capacity per period. ${gaugeCaption(allocation.source)}`} />
+          </div>
         </div>
       )}
 

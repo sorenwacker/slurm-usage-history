@@ -1,5 +1,6 @@
 import type { HardwareChange } from '../components/charts/hardwareMarkers';
 import type { ClusterHardware } from '../utils/clusterHardware';
+import type { AllocationTimeline } from '../components/charts/allocationTimeline';
 export interface JobRecord {
   JobID: string;
   User: string;
@@ -183,5 +184,6 @@ export interface AggregatedChartsResponse {
   memory_per_job: ChartData;
   node_memory_usage: ChartData;
   cluster_utilization: ClusterUtilization;
+  allocation_over_time?: AllocationTimeline;  // allocated share of capacity per period
   user_activity_frequency: ChartData;
 }

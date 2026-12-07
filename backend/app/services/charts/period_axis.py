@@ -63,3 +63,18 @@ def fill_missing_periods(chart: dict[str, Any], periods: list[Any], fill: float 
     if "stats" in chart:
         filled["stats"] = {name: reindex(values) for name, values in chart["stats"].items()}
     return filled
+
+
+def period_windows(
+    period_type: str, start: pd.Timestamp, end_exclusive: pd.Timestamp
+) -> list[tuple[Any, pd.Timestamp, pd.Timestamp]]:
+    """Every period of ``[start, end_exclusive)`` as ``(label, start, end_exclusive)``, clipped to the range.
+
+    Labels are those of :func:`period_axis`.
+    """
+    labels = period_axis(period_type, start, end_exclusive)
+    periods = pd.period_range(start, end_exclusive - pd.Timedelta(nanoseconds=1), freq=_FREQ[period_type])
+    return [
+        (label, max(start, period.start_time), min(end_exclusive, period.end_time + pd.Timedelta(nanoseconds=1)))
+        for label, period in zip(labels, periods, strict=True)
+    ]

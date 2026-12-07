@@ -59,6 +59,16 @@ The gauge caption names which capacity was used. An idle node with known capacit
 
 When requested memory is known for fewer than 90 % of the jobs in the range, the memory gauge carries a warning stating the coverage; it then describes only the jobs with memory data. This happens for data collected before the agent reported memory fields.
 
+## Allocation over time
+
+Each resource section has an "allocation over time" chart: the cluster gauge computed separately for every period of the binning (day, week, month or year), as a line in percent. For each period:
+
+```
+allocation(period) = resource-hours of all jobs inside the period / capacity-hours of the period
+```
+
+Resource-hours are counted like the gauge: jobs overlapping the period, clipped to it, so a job running across two periods counts in both with the hours it ran in each. Capacity-hours come from the capacity history, weighted by the hours each recorded period overlaps the binning period, so the period of a hardware change mixes the old and new capacity. Without a capacity history (or without a GPU count for the GPU chart), the capacity from the last sync is used for every period, as for the gauge, and the chart caption says so. The first and last periods are clipped to the selected date range. A period before the cluster's first recorded capacity has no value and is drawn as a gap. The chart is cluster-wide; the colour dimension in the sidebar does not split it.
+
 ## Where to look when a number is surprising
 
 - Node missing from the normalized chart: it has no synced capacity for that resource. Run `sync-config` or set the hardware on the cluster page's YAML tab.

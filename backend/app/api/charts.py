@@ -54,6 +54,7 @@ from ..services.charts import (
     hardware_changes,
     total_memory_gb_hours,
 )
+from ..services.charts.allocation_timeline import allocation_over_time
 from ..services.charts.period_axis import fill_missing_periods, period_axis
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "src"))
@@ -305,6 +306,15 @@ async def get_aggregated_charts(
             "node_gpu_usage": {**node_usage["gpu_usage"], "total_hours": total_hours},
             "node_memory_usage": {**node_usage["memory_usage"], "total_hours": total_hours},
             "cluster_utilization": node_usage["cluster_utilization"],
+            "allocation_over_time": allocation_over_time(
+                overlap_df,
+                period_type,
+                window,
+                get_cluster_config().get_all_node_capacities(request.hostname),
+                get_cluster_config().get_capacity_history(request.hostname),
+            )
+            if window
+            else {"x": []},
             # User activity frequency distribution
             "user_activity_frequency": generate_user_activity_frequency(df, period_type, color_by),
         }
@@ -417,6 +427,7 @@ def _empty_charts_response() -> dict[str, Any]:
         "node_memory_usage": {"x": [], "y": []},
         "wait_duration_scatter": {"series": [], "sampled": False, "total_jobs": 0},
         "cluster_utilization": {"cpu": None, "gpu": None, "memory": None, "memory_coverage": 0.0},
+        "allocation_over_time": {"x": []},
     }
 
 

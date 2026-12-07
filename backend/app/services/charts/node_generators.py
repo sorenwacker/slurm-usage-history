@@ -18,7 +18,8 @@ RESOURCES = {
 COMPUTE_NODE_TYPES = {"cpu", "gpu"}
 
 
-def _expand_nodelist(value: Any) -> list[str]:
+def expand_nodelist(value: Any) -> list[str]:
+    """Node names of a SLURM node list (string with ranges, list or array); empty for none."""
     if isinstance(value, np.ndarray):
         return [str(v).strip() for v in value.tolist() if str(v).strip()]
     if isinstance(value, (list, tuple)):
@@ -74,11 +75,11 @@ def node_resource_hours(
     work = pd.DataFrame(index=df.index)
     fraction = window_fraction(df, window)
     if all_strings:
-        expanded = {value: _expand_nodelist(value) for value in uniques}
+        expanded = {value: expand_nodelist(value) for value in uniques}
         lengths = raw.map({value: len(nodes) for value, nodes in expanded.items()})
         share = fraction / lengths.replace(0, np.nan)
     else:
-        node_lists = raw.map(_expand_nodelist)
+        node_lists = raw.map(expand_nodelist)
         share = fraction / node_lists.map(len).replace(0, np.nan)
     for column in columns:
         if column in df.columns:
