@@ -10,6 +10,13 @@ import yaml
 logger = logging.getLogger(__name__)
 
 
+# The only values an agent upload may set (docs/user-guide/configuration.md, Cluster Sync); everything else is
+# hand-maintained on the cluster page and must not be writable with a cluster's agent key
+CLUSTER_FACTS = ("slurm_version", "slurm_cluster_name")
+PARTITION_FACTS = ("nodes", "total_cpus", "total_nodes", "max_time", "default", "state")
+ACCOUNT_FACTS = ("description", "organization")
+
+
 class NodeDiscoveryService:
     """Service for discovering nodes from data and updating cluster configuration."""
 
@@ -136,16 +143,16 @@ class NodeDiscoveryService:
         result = {
             "nodes": self._merge_nodes(cluster_config.setdefault("node_labels", {}), nodes),
             "partitions": self._merge_slurm_facts(
-                cluster_config.setdefault("partition_labels", {}), inventory.get("partitions") or {}
+                cluster_config.setdefault("partition_labels", {}), inventory.get("partitions") or {}, PARTITION_FACTS
             ),
             "accounts": self._merge_slurm_facts(
-                cluster_config.setdefault("account_labels", {}), inventory.get("accounts") or {}
+                cluster_config.setdefault("account_labels", {}), inventory.get("accounts") or {}, ACCOUNT_FACTS
             ),
         }
 
         metadata = cluster_config.setdefault("metadata", {})
         for key, value in (inventory.get("cluster") or {}).items():
-            if value:
+            if key in CLUSTER_FACTS and value:
                 metadata[key] = value
         metadata["last_hardware_sync"] = datetime.now(UTC).isoformat(timespec="seconds")
 
@@ -176,7 +183,7 @@ class NodeDiscoveryService:
         return {"added": added, "updated": updated}
 
     @staticmethod
-    def _merge_slurm_facts(labels: dict[str, Any], reported: dict[str, Any]) -> dict[str, int]:
+    def _merge_slurm_facts(labels: dict[str, Any], reported: dict[str, Any], fields: tuple[str, ...]) -> dict[str, int]:
         added = updated = 0
         for name, facts in reported.items():
             if name in labels:
@@ -184,7 +191,7 @@ class NodeDiscoveryService:
             else:
                 added += 1
                 labels[name] = {}
-            labels[name]["slurm"] = dict(facts)
+            labels[name]["slurm"] = {field: facts[field] for field in fields if field in facts}
         return {"added": added, "updated": updated}
 
     def _load_config(self) -> dict[str, Any]:
