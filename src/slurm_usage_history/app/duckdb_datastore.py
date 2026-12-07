@@ -28,6 +28,8 @@ import pandas as pd
 
 from slurm_usage_history.memory import add_memory_columns
 
+from .period_columns import add_period_columns
+
 logger = logging.getLogger(__name__)
 
 
@@ -627,14 +629,8 @@ class DuckDBDataStore(metaclass=Singleton):
         if "GPUs" not in df.columns and "AllocGPUS" in df.columns:
             df = df.rename(columns={"AllocGPUS": "GPUs"})
 
-        # Start time period columns (for trend charts)
-        if "Start" in df.columns:
-            if "StartYearMonth" not in df.columns:
-                df["StartYearMonth"] = pd.to_datetime(df["Start"]).dt.to_period("M").apply(lambda r: r.start_time)
-            if "StartYearWeek" not in df.columns:
-                df["StartYearWeek"] = pd.to_datetime(df["Start"]).dt.to_period("W").apply(lambda r: r.start_time)
-            if "StartYear" not in df.columns:
-                df["StartYear"] = pd.to_datetime(df["Start"]).dt.year
+        # Period columns for data stored without them, labelled like those written at upload
+        df = add_period_columns(df)
 
         # Apply account formatting if requested and available
         if format_accounts and self.account_formatter and "Account" in df.columns:

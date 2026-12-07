@@ -5,6 +5,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException
 
+from slurm_usage_history.app.period_columns import add_period_columns
 from slurm_usage_history.history_files import HistoryFileError, merge_into_year_file
 
 from ..core.admin_auth import get_current_superadmin
@@ -63,19 +64,8 @@ async def ingest_data(
         rename_map = {"AllocNodes": "Nodes", "AllocCPUS": "CPUs", "AllocGPUS": "GPUs"}
         df = df.rename(columns={k: v for k, v in rename_map.items() if k in df.columns})
 
-        # Add derived columns for efficient querying
-        if "Submit" in df.columns:
-            df["SubmitDay"] = df["Submit"].dt.normalize()
-            df["SubmitYearMonth"] = df["Submit"].dt.to_period("M").astype(str)
-            df["SubmitYearWeek"] = df["Submit"].dt.to_period("W").dt.start_time.dt.strftime("%Y-%m-%d")
-            df["SubmitYear"] = df["Submit"].dt.year
-
-        if "Start" in df.columns:
-            df["StartDay"] = df["Start"].dt.normalize()
-            df["StartYearMonth"] = df["Start"].dt.to_period("M").astype(str)
-            # Vectorized so NaT (jobs that never started) stays NaT instead of raising
-            df["StartYearWeek"] = df["Start"].dt.to_period("W").dt.start_time.dt.strftime("%Y-%m-%d")
-            df["StartYear"] = df["Start"].dt.year
+        # Period columns labelled like the chart axis, the same derivation the datastore uses for older data
+        df = add_period_columns(df)
 
         # Calculate timing columns
         if "Submit" in df.columns and "Start" in df.columns:
