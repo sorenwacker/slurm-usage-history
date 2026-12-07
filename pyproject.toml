@@ -210,6 +210,8 @@ select = [
   "EXE",          # flake8-executable
   "S",            # flake8-bandit (security)
   "T20",          # flake8-print: library and backend code logs instead
+  "DTZ003",       # datetime.utcnow(): deprecated since Python 3.12; use core.clock.utc_now
+  "DTZ004",       # datetime.utcfromtimestamp(): deprecated since Python 3.12
 ]
 ignore = [
   "PLR",     # Design related pylint codes

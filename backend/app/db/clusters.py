@@ -11,13 +11,14 @@ import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from slurm_usage_history.private_file import write_private_json
 
 from ..core.admin_auth import generate_api_key
+from ..core.clock import parse_utc, utc_now
 
 PREFIX_LENGTH = 8
 
@@ -150,7 +151,7 @@ class ClusterDB:
 
             cluster_id = str(uuid4())
             api_key = generate_api_key()
-            now = datetime.utcnow()
+            now = utc_now()
 
             cluster = {
                 "id": cluster_id,
@@ -238,7 +239,7 @@ class ClusterDB:
                 _refuse_archived(cluster)
                 cluster["active"] = active
 
-            cluster["updated_at"] = datetime.utcnow().isoformat()
+            cluster["updated_at"] = utc_now().isoformat()
 
         return self.get_cluster(cluster_id)
 
@@ -260,7 +261,7 @@ class ClusterDB:
                 cluster.pop(field, None)
             cluster["archived"] = True
             cluster["active"] = False
-            cluster["updated_at"] = datetime.utcnow().isoformat()
+            cluster["updated_at"] = utc_now().isoformat()
         return self.get_cluster(cluster_id)
 
     def restore_cluster(self, cluster_id: str) -> dict | None:
@@ -281,7 +282,7 @@ class ClusterDB:
                 raise ClusterArchivedError(msg)
             cluster["archived"] = False
             cluster["active"] = True
-            cluster["updated_at"] = datetime.utcnow().isoformat()
+            cluster["updated_at"] = utc_now().isoformat()
         return self.get_cluster(cluster_id)
 
     def delete_cluster(self, cluster_id: str) -> bool:
@@ -307,8 +308,8 @@ class ClusterDB:
             _refuse_archived(db["clusters"][cluster_id])
             new_api_key = generate_api_key()
             _store_api_key(db["clusters"][cluster_id], new_api_key)
-            db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
-            db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["api_key_created"] = utc_now().isoformat()
+            db["clusters"][cluster_id]["updated_at"] = utc_now().isoformat()
 
             return new_api_key
 
@@ -399,7 +400,7 @@ class ClusterDB:
                     "total_jobs_submitted": 0,
                 }
 
-            db["stats"][cluster_id]["last_submission"] = datetime.utcnow().isoformat()
+            db["stats"][cluster_id]["last_submission"] = utc_now().isoformat()
             db["stats"][cluster_id]["total_jobs_submitted"] += job_count
 
     def generate_deploy_key(self, cluster_id: str, expires_days: int = 7) -> str | None:
@@ -417,7 +418,7 @@ class ClusterDB:
             _refuse_archived(db["clusters"][cluster_id])
 
             deploy_key = f"deploy_{generate_api_key()}"
-            now = datetime.utcnow()
+            now = utc_now()
             expires_at = now + timedelta(days=expires_days)
 
             db["clusters"][cluster_id]["deploy_key_hash"] = hash_api_key(deploy_key)
@@ -459,20 +460,18 @@ class ClusterDB:
 
             # Check if deploy key has expired
             expires_at = cluster.get("deploy_key_expires_at")
-            if expires_at:
-                expires_dt = datetime.fromisoformat(expires_at)
-                if datetime.utcnow() > expires_dt:
-                    return None
+            if expires_at and utc_now() > parse_utc(expires_at):
+                return None
 
             api_key = generate_api_key()
             _store_api_key(db["clusters"][cluster_id], api_key)
-            db["clusters"][cluster_id]["api_key_created"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["api_key_created"] = utc_now().isoformat()
 
             # Mark deploy key as used
             db["clusters"][cluster_id]["deploy_key_used"] = True
-            db["clusters"][cluster_id]["deploy_key_used_at"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["deploy_key_used_at"] = utc_now().isoformat()
             db["clusters"][cluster_id]["deploy_key_used_from_ip"] = client_ip
-            db["clusters"][cluster_id]["updated_at"] = datetime.utcnow().isoformat()
+            db["clusters"][cluster_id]["updated_at"] = utc_now().isoformat()
 
             return {
                 "cluster_id": cluster_id,

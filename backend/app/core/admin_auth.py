@@ -2,12 +2,13 @@
 
 import logging
 import secrets
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 import jwt
 from fastapi import Cookie, Depends, HTTPException, status
 
 from ..models.admin_models import AdminRole
+from .clock import utc_now
 from .config import get_settings
 
 settings = get_settings()
@@ -39,10 +40,7 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """Create JWT access token."""
     to_encode = data.copy()
-    if expires_delta:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    expire = utc_now() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
 
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)

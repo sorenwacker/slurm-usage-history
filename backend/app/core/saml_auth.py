@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from fastapi import Cookie, HTTPException, Request, status
 from onelogin.saml2.auth import OneLogin_Saml2_Auth
 
+from .clock import utc_now
 from .config import get_settings
 from .errors import server_error
 
@@ -83,11 +84,11 @@ LOGIN_STATE_MINUTES = 10
 
 def create_login_state(request_id: str) -> str:
     """Signed, short-lived token carrying the AuthnRequest ID of a login in progress."""
-    from datetime import datetime, timedelta
+    from datetime import timedelta
 
     import jwt
 
-    expires = datetime.utcnow() + timedelta(minutes=LOGIN_STATE_MINUTES)
+    expires = utc_now() + timedelta(minutes=LOGIN_STATE_MINUTES)
     return jwt.encode({"rid": request_id, "exp": expires}, _session_secret(), algorithm="HS256")
 
 
@@ -306,7 +307,7 @@ def create_session_token(user_data: dict, expiry_hours: int = 24) -> str:
     Returns:
         JWT token string
     """
-    from datetime import datetime, timedelta
+    from datetime import timedelta
 
     import jwt
 
@@ -317,8 +318,8 @@ def create_session_token(user_data: dict, expiry_hours: int = 24) -> str:
 
     payload = {
         **user_data,
-        "exp": datetime.utcnow() + timedelta(hours=expiry_hours),
-        "iat": datetime.utcnow(),
+        "exp": utc_now() + timedelta(hours=expiry_hours),
+        "iat": utc_now(),
     }
 
     return jwt.encode(payload, secret_key, algorithm="HS256")
