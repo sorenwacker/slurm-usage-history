@@ -91,6 +91,9 @@ class FakeDatastore:
     def filter(self, **_kwargs) -> pd.DataFrame:
         return self.frame
 
+    def get_hostnames(self):
+        return ["DAIC"]
+
 
 class DaicConfig:
     def get_all_node_capacities(self, _hostname):

@@ -114,3 +114,18 @@ def test_without_saml_the_anonymous_visitor_gets_per_user_data(client_as, monkey
 
     assert client.get("/api/dashboard/metadata").json()["users"] == {"test": ["u"]}
     assert client.post("/api/dashboard/charts", json=RANGE | {"color_by": "User"}).status_code == 200
+
+
+def test_the_datastore_reads_no_files_of_a_hidden_cluster(tmp_path):
+    from slurm_usage_history.app.duckdb_datastore import DuckDBDataStore, Singleton
+
+    for name in ("shown", "hidden"):
+        (tmp_path / name / "data").mkdir(parents=True)
+        jobs_on(["2026-09-20 10:00"]).to_parquet(tmp_path / name / "data" / "jobs_2026.parquet")
+    Singleton._instances = {}
+    try:
+        store = DuckDBDataStore(str(tmp_path), visible_clusters=lambda: {"shown"})
+        assert not store.filter("shown", format_accounts=False).empty
+        assert store.filter("hidden", format_accounts=False).empty
+    finally:
+        Singleton._instances = {}
