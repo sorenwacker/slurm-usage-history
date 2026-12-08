@@ -4,15 +4,18 @@ import { adminClient } from '../api/adminClient';
 import { AdminLayout } from '../components/AdminLayout';
 
 import { API_BASE_URL } from '../api/baseUrl';
+import { type AdminLists, repeatsDeployment } from '../utils/adminLists';
 
 interface EmailListProps {
   title: string;
   description: string;
   emails: string[];
   onChange: (emails: string[]) => void;
+  fromDeployment: string[];
+  deployment: AdminLists | undefined;
 }
 
-function EmailList({ title, description, emails, onChange }: EmailListProps) {
+function EmailList({ title, description, emails, onChange, fromDeployment, deployment }: EmailListProps) {
   const [draft, setDraft] = useState('');
 
   const add = () => {
@@ -44,16 +47,25 @@ function EmailList({ title, description, emails, onChange }: EmailListProps) {
           Add
         </button>
       </div>
-      {emails.length > 0 ? (
+      {fromDeployment.length + emails.length > 0 ? (
         <div className="cp-chips">
-          {emails.map((email) => (
-            <span key={email} className="cp-chip">
-              {email}
-              <button type="button" title="Remove" onClick={() => onChange(emails.filter((e) => e !== email))}>
-                ×
-              </button>
+          {fromDeployment.map((email) => (
+            <span key={`deployment-${email}`} className="cp-chip" title="Set in the deployment's environment; remove it there">
+              {email} <span className="cp-muted">from deployment</span>
             </span>
           ))}
+          {emails.map((email) => {
+            const note = repeatsDeployment(email, deployment);
+            return (
+              <span key={email} className="cp-chip" title={note ?? undefined}>
+                {email}
+                {note && <span className="cp-muted"> {note}</span>}
+                <button type="button" title="Remove" onClick={() => onChange(emails.filter((e) => e !== email))}>
+                  ×
+                </button>
+              </span>
+            );
+          })}
         </div>
       ) : (
         <p className="cp-muted">None configured</p>
@@ -65,6 +77,7 @@ function EmailList({ title, description, emails, onChange }: EmailListProps) {
 export function AdminUsers() {
   const [adminEmails, setAdminEmails] = useState<string[]>([]);
   const [superadminEmails, setSuperadminEmails] = useState<string[]>([]);
+  const [deployment, setDeployment] = useState<AdminLists | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -81,6 +94,7 @@ export function AdminUsers() {
       const data = await response.json();
       setAdminEmails(data.admin_emails || []);
       setSuperadminEmails(data.superadmin_emails || []);
+      setDeployment(data.deployment);
       setError('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load admin emails');
@@ -120,7 +134,7 @@ export function AdminUsers() {
         throw new Error(errorData.detail || 'Failed to update admin emails');
       }
 
-      setSuccess('Admin emails updated. Restart the backend for the change to take effect.');
+      setSuccess('Admin emails updated; they apply from the next request.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update admin emails');
     } finally {
@@ -149,6 +163,7 @@ export function AdminUsers() {
           <li><strong>Admin</strong>: sees per-user data on the dashboard (Users filter, colour by User); no access to this admin panel</li>
           <li><strong>Superadmin</strong>: per-user data and this admin panel: clusters, agent keys, labels, configuration and these lists</li>
           <li>Users authenticate through SAML and receive their role by their email address</li>
+          <li>A role comes from the deployment's environment lists and the lists below together; entries marked "from deployment" are removed in the deployment, not here</li>
           <li>Changes take effect on the next request, without a restart; a superadmin moved to Admin loses this panel at once</li>
         </ul>
       </section>
@@ -162,12 +177,16 @@ export function AdminUsers() {
             description="Users with these email addresses have full administrative access"
             emails={superadminEmails}
             onChange={setSuperadminEmails}
+            fromDeployment={deployment?.superadmin_emails ?? []}
+            deployment={deployment}
           />
           <EmailList
             title="Admin emails"
             description="Users with these email addresses have standard administrative access"
             emails={adminEmails}
             onChange={setAdminEmails}
+            fromDeployment={deployment?.admin_emails ?? []}
+            deployment={deployment}
           />
           <div className="cp-actions">
             <button type="button" className="cp-btn cp-btn-primary" onClick={handleSave} disabled={saving}>
