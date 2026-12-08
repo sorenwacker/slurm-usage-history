@@ -51,7 +51,7 @@ Every route of the API belongs to one access class; `tests/test_access_matrix.py
 | Routes | No session | User | Admin | Superadmin | Agent key |
 |--------|------------|------|-------|------------|-----------|
 | `/api`, `/api/dashboard/health`, `/api/dashboard/version`, the SAML login and logout flow, the frontend files | Yes | Yes | Yes | Yes | Yes |
-| Dashboard data: `/api/dashboard/metadata`, `/charts`, `/stats`, `/reload-data`, `/api/reports/*`, `/saml/me` | 401 | Yes, without per-user data | Yes | Yes | 401 |
+| Dashboard data: `/api/dashboard/metadata`, `/charts`, `/stats`, `/api/reports/*`, `/saml/me` | 401 | Yes, without per-user data | Yes | Yes | 401 |
 | `/api/admin/saml-token` (issues the admin panel cookie) | 401 | 403 | 403 | Yes | 401 |
 | Admin panel: `/api/admin/*`, `/api/data/reload` | 401 | 401 | 403 | Yes | 401 |
 | Agent: `/api/agent/*`, `/api/data/ingest` | Refused | Refused | Refused | Refused | Yes, for the key's own cluster |
