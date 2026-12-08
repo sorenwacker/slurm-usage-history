@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.12] - 2026-12-08
+
+### Fixed
+- CPUs, GPUs, nodes and memory per job kept only their 20 smallest values, so the largest jobs were missing (on DAIC, all jobs with more than 22 CPUs). They now count every job in power-of-two bins (1, 2, 3-4, 5-8, ...), and each title gives the number of jobs counted
+- The legend of the stacked waiting-time and job-duration charts overlapped the axis title; it is now above the plot
+
+### Changed
+- Every dashboard section opens with the same row: timeline at half width, distribution and per-job chart at a quarter each. Nodes per Job moves into the Jobs row, the row stays one line from 1200 px of section width, and row titles stay on one line
+
 ## [0.8.11] - 2026-12-08
 
 ### Fixed
