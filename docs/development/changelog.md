@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.14] - 2026-12-08
+
+### Security
+- Sessions last 8 hours instead of 24 and end everywhere on logout: the session and admin cookies carry a session ID that `/saml/logout` and `/saml/sls` record as ended, so a copied cookie stops working at once. Cookies without a session ID are refused, so everyone signs in again once after the upgrade
+- Agent installs name a release tag instead of the moving `main` branch, in the docs and in the admin panel, which fills in the dashboard's own version
+- The GitLab pipeline pins its images by digest and its tools by exact version, and builds the published documentation from `uv.lock`
+- Every requirement has an upper bound below its next major version, so a fresh agent install cannot pull an untested major release
+- `/api/dashboard/reload-data` is removed: any signed-in user could force full rescans; the admin panel reloads through `/api/data/reload`
+- The waiting-times CSV, which names users, is created readable by its owner only
+
+### Removed
+- `scripts/cleanup_old_data.py`: with one history file per year it deleted whole years, and all of an archived cluster's history
+
 ## [0.8.13] - 2026-12-08
 
 ### Security
