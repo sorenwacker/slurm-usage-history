@@ -73,22 +73,6 @@ API documentation is available at `http://localhost:8100/docs`
 **GET /api/dashboard/metadata**
 - Get metadata for all clusters (available filters, date ranges)
 
-**POST /api/dashboard/filter**
-- Filter job data with criteria
-- Request body:
-```json
-{
-  "hostname": "cluster01",
-  "start_date": "2024-01-01",
-  "end_date": "2024-12-31",
-  "partitions": ["compute"],
-  "accounts": ["project-account"],
-  "users": null,
-  "qos": null,
-  "states": ["COMPLETED"]
-}
-```
-
 **GET /api/dashboard/stats/{hostname}**
 - Get statistics for a specific cluster
 
