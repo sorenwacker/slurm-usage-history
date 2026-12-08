@@ -41,7 +41,7 @@ const StackedPercentageChart: React.FC<StackedPercentageChartProps> = ({
           })) || []}
           layout={{
             autosize: true,
-            margin: { l: 80, r: 20, t: 20, b: 60 },
+            margin: { l: 80, r: 20, t: 60, b: 60 },
             xaxis: {
               title: { text: 'Period', font: { size: 14, color: chartColors.textColor }, standoff: 10 },
               showgrid: true,
@@ -62,12 +62,13 @@ const StackedPercentageChart: React.FC<StackedPercentageChartProps> = ({
             shapes: markers.shapes,
             annotations: markers.annotations,
             showlegend: true,
+            // Above the plot: below it, two-line date ticks push the axis title into the legend
             legend: {
               orientation: 'h',
-              y: -0.2,
+              y: 1.02,
               x: 0.5,
               xanchor: 'center',
-              yanchor: 'top',
+              yanchor: 'bottom',
               font: { size: 10, color: chartColors.textColor },
             },
             plot_bgcolor: 'rgba(0, 0, 0, 0)',
