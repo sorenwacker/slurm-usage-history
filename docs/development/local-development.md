@@ -228,6 +228,8 @@ The ruff, vulture, mypy and gitleaks checks also run as pre-commit hooks (`uvx p
 
 `tests/test_ci_gates.py` fails if a workflow step sets `continue-on-error`, if an action is not pinned to a commit SHA, or if the workflow token has more than `contents: read`.
 
+The GitLab pipeline (`.gitlab-ci.yml`) runs the same tests and publishes the documentation site from `main` in its `pages` job. It installs from the lockfile (`uv sync --frozen`), its images are pinned by digest, and tools come in exact versions (`uv==…`, `vulture@…`), so neither a new release of a documentation tool nor a moved image tag can change the published pages unreviewed. `tests/test_ci_gates.py` fails on an image without a digest, an unpinned `pip install`, or a `uv sync` without `--frozen` in `.gitlab-ci.yml`.
+
 ### Manual Testing
 
 1. Login flow: Visit http://localhost:5173 → should redirect to SAML IdP
