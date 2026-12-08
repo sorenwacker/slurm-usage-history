@@ -470,24 +470,16 @@ async def rotate_api_key(
 
 @router.get("/admin-emails")
 async def get_admin_emails(_admin: str = Depends(get_current_superadmin)):
-    """Get current admin and superadmin email lists.
+    """The admin panel's own lists, and the deployment's lists apart from them (read-only in the panel).
 
-    Reads from database first, falls back to environment variables.
-    Requires admin authentication.
+    A role comes from both together (docs/user-guide/configuration.md, Roles and access).
     """
     admin_emails, superadmin_emails = get_cluster_db().get_admin_emails()
-
-    # Fall back to environment variables if database doesn't have them
-    if not admin_emails and not superadmin_emails:
-        settings = get_settings()
-        if settings.admin_emails:
-            admin_emails = [email.strip() for email in settings.admin_emails.split(",") if email.strip()]
-        if settings.superadmin_emails:
-            superadmin_emails = [email.strip() for email in settings.superadmin_emails.split(",") if email.strip()]
-
+    deployment_admins, deployment_superadmins = get_settings().deployment_admin_lists()
     return {
         "admin_emails": admin_emails,
         "superadmin_emails": superadmin_emails,
+        "deployment": {"admin_emails": deployment_admins, "superadmin_emails": deployment_superadmins},
     }
 
 
