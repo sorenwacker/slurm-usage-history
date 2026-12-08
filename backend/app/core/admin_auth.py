@@ -34,7 +34,7 @@ def resolve_signing_key(configured: str | None) -> str:
 # JWT Configuration
 SECRET_KEY = resolve_signing_key(settings.admin_secret_key)
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24  # 24 hours
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8  # as long as the SAML session (docs/user-guide/configuration.md, Sessions)
 
 
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
@@ -42,7 +42,8 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     to_encode = data.copy()
     expire = utc_now() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
 
-    to_encode.update({"exp": expire})
+    # jti: the session ID a logout records as ended
+    to_encode.update({"exp": expire, "jti": secrets.token_urlsafe(16)})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -61,8 +62,10 @@ def verify_token(admin_session: str | None = Cookie(default=None)) -> str:
     try:
         token = admin_session
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        from .saml_auth import session_ended
+
         username = payload.get("sub")
-        if not isinstance(username, str) or admin_role(username) is None:
+        if not isinstance(username, str) or session_ended(payload) or admin_role(username) is None:
             raise credentials_exception
         return username
     except jwt.PyJWTError as e:

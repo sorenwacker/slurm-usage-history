@@ -35,7 +35,7 @@ def test_the_token_is_set_as_a_private_cookie_and_not_returned(development):
     assert token not in response.text
     assert "access_token" not in response.json()
     attributes = {part.strip().lower() for part in header.split(";")[1:]}
-    assert {"httponly", "samesite=strict", "path=/api", f"max-age={24 * 60 * 60}"} <= attributes
+    assert {"httponly", "samesite=strict", "path=/api", f"max-age={8 * 60 * 60}"} <= attributes
 
 
 def test_the_cookie_is_secure_over_https(development):

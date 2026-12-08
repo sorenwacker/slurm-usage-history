@@ -11,7 +11,7 @@ import json
 import os
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
@@ -370,6 +370,22 @@ class ClusterDB:
         if cluster is None or not (cluster.get("active", True) or cluster.get("archived", False)):
             return None
         return cluster["name"]
+
+    def end_session(self, session_id: str, expires: datetime) -> None:
+        """Record a session as ended until it would have expired; entries past their expiry are dropped."""
+        with self._transaction() as db:
+            ended = db.setdefault("ended_sessions", {})
+            now = utc_now()
+            for sid, until in list(ended.items()):
+                if parse_utc(until) <= now:
+                    del ended[sid]
+            if expires > now:
+                ended[session_id] = expires.isoformat()
+
+    def session_ended(self, session_id: str) -> bool:
+        """Whether a session was ended by a logout and has not yet expired."""
+        until = self._read_db().get("ended_sessions", {}).get(session_id)
+        return until is not None and parse_utc(until) > utc_now()
 
     def get_admin_emails(self) -> tuple[list[str], list[str]]:
         """The admin and superadmin email lists set in the admin panel; empty when never set."""
