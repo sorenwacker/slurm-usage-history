@@ -80,6 +80,12 @@ export const authApi = {
 };
 
 export const dashboardApi = {
+  /** The running dashboard's version, e.g. "0.8.13"; "unknown" when the build has none. */
+  getVersion: async (): Promise<string> => {
+    const response = await apiClient.get<{ version: string }>('/dashboard/version');
+    return response.data.version;
+  },
+
   getHealth: async (): Promise<HealthResponse> => {
     const response = await apiClient.get<HealthResponse>('/dashboard/health');
     return response.data;
