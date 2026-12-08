@@ -22,13 +22,13 @@ def test_gitlab_ci_runs_the_runtime_python_and_node_22():
         for name, job in yaml.safe_load((ROOT / ".gitlab-ci.yml").read_text()).items()
         if isinstance(job, dict) and "image" in job
     }
-    pythons = {
-        job["image"].split(":")[1].removesuffix("-slim") for job in jobs.values() if job["image"].startswith("python:")
-    }
-    nodes = {job["image"] for job in jobs.values() if job["image"].startswith("node:")}
+    # Images are pinned by digest: python:3.12-slim@sha256:..., node:22-alpine@sha256:...
+    tags = {job["image"].split("@")[0] for job in jobs.values()}
+    pythons = {tag.split(":")[1].removesuffix("-slim") for tag in tags if tag.startswith("python:")}
+    nodes = {tag.split(":")[1].removesuffix("-alpine") for tag in tags if tag.startswith("node:")}
 
     assert pythons == {RUNTIME}
-    assert nodes == {"node:22"}
+    assert nodes == {"22"}
 
 
 def test_the_images_run_the_runtime_python():
