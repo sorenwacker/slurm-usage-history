@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.13] - 2026-12-08
+
+### Security
+- Admin roles come from the deployment's `ADMIN_EMAILS`/`SUPERADMIN_EMAILS` and the admin panel's list together; the higher role wins. Before, a saved panel list replaced the environment lists, so removing an operator from the deployment did not revoke them. The panel shows deployment entries read-only and marks panel entries that repeat one
+- `/api/dashboard/filter` is removed. It returned every job record of a cluster (job IDs, accounts, node lists, times) to every signed-in user, and no page used it
+- Inactive clusters, and clusters deleted with their data left on disk, were hidden from the cluster list but served by name; every data route now answers 404 for them and the datastore reads only visible clusters
+- `tests/test_access_matrix.py` requests every route as every role (no session, user, admin, superadmin, agent key) and checks that no user response names a SLURM user; a new route fails until it has an access class. The access table is in the configuration guide
+
 ## [0.8.12] - 2026-12-08
 
 ### Fixed
