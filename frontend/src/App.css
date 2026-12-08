@@ -1036,6 +1036,13 @@ body {
   overflow: hidden;
 }
 
+/* Titles stay on one line, so the charts of a row start at the same height */
+.section-top-row .card h3 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @container (min-width: 860px) {
   .section-top-row {
     grid-template-columns: 1fr 1fr;
@@ -1048,7 +1055,8 @@ body {
   }
 }
 
-@container (min-width: 1500px) {
+/* One row from a section width where the quarter-width charts still hold their ~8 bars */
+@container (min-width: 1200px) {
   .section-top-row {
     grid-template-columns: 2fr 1fr 1fr;
   }
