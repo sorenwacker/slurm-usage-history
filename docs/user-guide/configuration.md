@@ -46,6 +46,19 @@ SUPERADMIN_EMAILS=admin@example.com
 
 The role comes from both sources together: the deployment's environment lists always count, and the admin panel's email list adds to them. An address listed in both gets the higher of its two roles. The admin panel shows the environment entries read-only, marked "from deployment", saves only its own entries, and marks a panel entry that repeats a deployment entry. To revoke a role, remove the address from every source that lists it: from the environment (and redeploy) for a deployment entry, in the admin panel for a panel entry.
 
+Every route of the API belongs to one access class; `tests/test_access_matrix.py` sends each route a request as every role and fails when a route is not in the table:
+
+| Routes | No session | User | Admin | Superadmin | Agent key |
+|--------|------------|------|-------|------------|-----------|
+| `/api`, `/api/dashboard/health`, `/api/dashboard/version`, the SAML login and logout flow, the frontend files | Yes | Yes | Yes | Yes | Yes |
+| Dashboard data: `/api/dashboard/metadata`, `/charts`, `/stats`, `/reload-data`, `/api/reports/*`, `/saml/me` | 401 | Yes, without per-user data | Yes | Yes | 401 |
+| `/api/admin/saml-token` (issues the admin panel cookie) | 401 | 403 | 403 | Yes | 401 |
+| Admin panel: `/api/admin/*`, `/api/data/reload` | 401 | 401 | 403 | Yes | 401 |
+| Agent: `/api/agent/*`, `/api/data/ingest` | Refused | Refused | Refused | Refused | Yes, for the key's own cluster |
+| `/api/agent/exchange-deploy-key` | Only with a valid, unused deploy key | | | | |
+
+A dashboard session does not open the admin panel: that needs the separate admin cookie, which only a superadmin receives. An admin cookie does not upload data, and an agent key opens nothing but the agent routes. Every data route answers 404 for a cluster the cluster list does not show, whatever the role.
+
 **Per-user data** is anything that names a SLURM user: the username list of each cluster, the Users filter and colour by User. Users see counts, such as the number of active users, but no names. The API enforces this, not only the interface: for a user, `/api/dashboard/metadata` returns no usernames, and a chart request that filters by user or colours by User is refused with 403. The API returns aggregated charts, statistics and reports only; there is no endpoint that returns individual job records.
 
 **The admin panel** covers clusters (create, edit, delete), agent API keys and deploy keys, node, partition and account labels, cluster configuration, data reload, and the admin email list. Every admin panel route requires the superadmin role. The role is looked up on each request, so a superadmin removed from every list loses access at once (for an environment entry, once the redeployed server runs), not when the token expires. An admin is refused the admin panel token, so an admin cannot change the email list or promote themselves.
