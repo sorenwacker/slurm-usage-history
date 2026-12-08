@@ -10,7 +10,7 @@ import HistogramChart from '../HistogramChart';
 import GaugeChart from '../GaugeChart';
 import TimelineChart from '../TimelineChart';
 import { COLORS } from '../chartHelpers';
-import { dimensionLabel } from '../captionHelpers';
+import { countedJobs, dimensionLabel } from '../captionHelpers';
 import { gaugeCaption } from '../gaugeCaption';
 import { allocationSeries } from '../allocationTimeline';
 
@@ -125,7 +125,9 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
         )}
         {hasData(perJob) && (
           <div className="card">
-            <h3>{config.perJobTitle}</h3>
+            <h3>
+              {config.perJobTitle} <span className="card-subtitle">{countedJobs(perJob)}</span>
+            </h3>
             <HistogramChart
               data={perJob}
               xTitle={config.perJobXTitle}
