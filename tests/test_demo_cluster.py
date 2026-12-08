@@ -80,6 +80,7 @@ def test_the_history_is_stored_like_agent_uploads(tmp_path, plan, jobs):
     stored = pd.read_parquet(data_dir / "jobs_2025.parquet")
     assert {"CPUHours", "GPUHours", "WaitingTimeHours", "ElapsedHours"} <= set(stored.columns)
     assert stored["StartYearWeek"].map(type).eq(str).all()
+    assert stored["JobID"].is_unique
 
 
 def test_the_stored_demo_charts_weekly(tmp_path, plan, jobs):
