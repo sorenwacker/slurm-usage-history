@@ -11,8 +11,10 @@ from ..core.errors import server_error
 from ..core.saml_auth import (
     LOGIN_STATE_COOKIE,
     LOGIN_STATE_MINUTES,
+    SESSION_HOURS,
     create_login_state,
     create_session_token,
+    end_session,
     get_current_user_saml,
     init_saml_auth,
     is_saml_enabled,
@@ -30,6 +32,16 @@ def _dashboard_target(request: Request, target: str | None) -> str:
     """The redirect target if it stays on the dashboard or an origin in CORS_ORIGINS, else "/"."""
     own_origin = f"{request.url.scheme}://{request.url.netloc}"
     return safe_redirect_target(target, own_origin, get_settings().get_cors_origins())
+
+
+def _end_sessions(request: Request) -> None:
+    """End the browser's session and admin cookies everywhere, not only in this browser."""
+    import os
+
+    from ..core.admin_auth import SECRET_KEY as ADMIN_SECRET_KEY
+
+    end_session(request.cookies.get("session_token"), os.getenv("SECRET_KEY", ""))
+    end_session(request.cookies.get(ADMIN_SESSION_COOKIE), ADMIN_SECRET_KEY)
 
 
 @router.get("/login")
@@ -205,7 +217,7 @@ async def saml_acs(request: Request):
         path="/",
         httponly=True,
         secure=cookie_secure,
-        max_age=86400,  # 24 hours
+        max_age=SESSION_HOURS * 3600,
         samesite="lax",
     )
     response.delete_cookie(key=LOGIN_STATE_COOKIE, path="/", secure=True, httponly=True, samesite="none")
@@ -301,6 +313,7 @@ async def saml_sls(request: Request):
     # Clear session cookie
     # Use RelayState for redirect if available, otherwise fall back to url or "/"
     # url, when present, is the IdP's own logout endpoint from the trusted settings
+    _end_sessions(request)
     relay_state = request.query_params.get("RelayState")
     redirect_url = url or _dashboard_target(request, relay_state)
     response = RedirectResponse(url=redirect_url, status_code=status.HTTP_302_FOUND)
@@ -322,6 +335,7 @@ async def saml_logout(request: Request, redirect_to: str | None = None):
         Redirect to IdP logout or redirect_to URL
     """
     redirect_url = _dashboard_target(request, redirect_to)
+    _end_sessions(request)
 
     if not is_saml_enabled():
         # Just clear cookie and redirect

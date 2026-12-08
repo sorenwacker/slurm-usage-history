@@ -25,7 +25,11 @@ ADMIN_SECRET_KEY=your-random-secret-key-here
 
 `ADMIN_SECRET_KEY` has no built-in default. When it is unset, empty, or still the placeholder from older example files, the server generates a random key at startup and logs a warning; admin sessions then end on every restart. Set it in production. An admin token is only accepted while its subject has the superadmin role on the admin lists; the role is looked up on each request. There is no password login: superadmins sign in through SAML, and the first superadmin comes from `SUPERADMIN_EMAILS` (see [SAML setup](../deployment/saml-setup.md#admin-user-configuration)).
 
-The admin token is set by `/api/admin/saml-token` as the cookie `admin_session` (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, path `/api`, which covers the admin routes and the admin data reload at `/api/data/reload`, valid 24 hours). It is never in a response body or in the page's storage, so a script running in the page cannot read it. Admin requests are authenticated by this cookie only; an `Authorization` header is ignored. `SameSite=Strict` keeps the browser from sending the cookie with requests started on other sites. Signing out through `/saml/logout` deletes it.
+The admin token is set by `/api/admin/saml-token` as the cookie `admin_session` (`HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, path `/api`, which covers the admin routes and the admin data reload at `/api/data/reload`, valid 8 hours). It is never in a response body or in the page's storage, so a script running in the page cannot read it. Admin requests are authenticated by this cookie only; an `Authorization` header is ignored. `SameSite=Strict` keeps the browser from sending the cookie with requests started on other sites. Signing out through `/saml/logout` ends it, see Sessions below.
+
+#### Sessions
+
+Signing in through SAML sets the session cookie `session_token`, valid 8 hours; the admin cookie has the same lifetime. Each cookie carries a session ID. Signing out (`/saml/logout`, or a logout the IdP sends to `/saml/sls`) records the IDs of both cookies as ended in the cluster database until they would have expired, so a copy of either cookie stops working everywhere at once, not only in the browser that signed out. The 8 hours also bound how long a person removed at the IdP keeps dashboard access; admin rights end at once when the address leaves the admin lists. A cookie without a session ID, as issued before this rule, is refused, so everyone signs in again once after the upgrade.
 
 #### SAML-based Access
 ```bash

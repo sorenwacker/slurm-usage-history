@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import secrets
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -282,7 +283,7 @@ async def get_current_user_saml(session_token: str | None = Cookie(None, alias="
         raise server_error(operation="Secret key not configured")
 
     try:
-        return jwt.decode(session_token, secret_key, algorithms=["HS256"])
+        payload = jwt.decode(session_token, secret_key, algorithms=["HS256"])
     except jwt.ExpiredSignatureError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -295,9 +296,46 @@ async def get_current_user_saml(session_token: str | None = Cookie(None, alias="
             detail="Invalid session token",
             headers={"WWW-Authenticate": "Bearer"},
         ) from e
+    if session_ended(payload):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session ended",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return payload
 
 
-def create_session_token(user_data: dict, expiry_hours: int = 24) -> str:
+# Lifetime of the session and admin cookies (docs/user-guide/configuration.md, Sessions)
+SESSION_HOURS = 8
+
+
+def session_ended(payload: dict) -> bool:
+    """Whether a decoded session or admin token was ended by a logout, or carries no session ID to check."""
+    from ..db.clusters import get_cluster_db
+
+    session_id = payload.get("jti")
+    return not isinstance(session_id, str) or get_cluster_db().session_ended(session_id)
+
+
+def end_session(token: str | None, secret_key: str) -> None:
+    """Record the session of a signed token as ended everywhere; an unreadable or expired token needs nothing."""
+    from datetime import UTC, datetime
+
+    import jwt
+
+    from ..db.clusters import get_cluster_db
+
+    if not token:
+        return
+    try:
+        payload = jwt.decode(token, secret_key, algorithms=["HS256"])
+    except jwt.InvalidTokenError:
+        return
+    if isinstance(payload.get("jti"), str) and "exp" in payload:
+        get_cluster_db().end_session(payload["jti"], datetime.fromtimestamp(payload["exp"], tz=UTC))
+
+
+def create_session_token(user_data: dict, expiry_hours: int = SESSION_HOURS) -> str:
     """Create JWT session token for user.
 
     Args:
@@ -320,6 +358,8 @@ def create_session_token(user_data: dict, expiry_hours: int = 24) -> str:
         **user_data,
         "exp": utc_now() + timedelta(hours=expiry_hours),
         "iat": utc_now(),
+        # The session ID a logout records as ended
+        "jti": secrets.token_urlsafe(16),
     }
 
     return jwt.encode(payload, secret_key, algorithm="HS256")
