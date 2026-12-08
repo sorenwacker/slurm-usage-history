@@ -172,7 +172,7 @@ A user is an admin when the released `mail` (or `email`, `emailAddress`) or `edu
 
 ## Admin User Configuration
 
-Set the initial admin lists via environment variables; once a list is saved in the admin panel, the stored list is used instead. What each role may do is described in [Roles and access](../user-guide/configuration.md#roles-and-access).
+Set the admin lists via environment variables; the admin panel's email list adds to them and never replaces them. What each role may do is described in [Roles and access](../user-guide/configuration.md#roles-and-access).
 
 ```bash
 # Email with role (admin or superadmin); without a role an entry is an admin
