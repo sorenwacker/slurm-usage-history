@@ -30,7 +30,7 @@ The demo cluster holds two years of synthetic jobs ending today, with seasonal p
 ### 1. Install
 
 ```bash
-pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git"
+pip install "slurm-usage-history[all] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z"
 ```
 
 ### 2. Collect Data (on SLURM cluster)
@@ -80,11 +80,11 @@ For cluster administrators, the recommended setup process uses deploy keys:
 
 ```bash
 # with uv
-uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 
 # or with pip
-pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-usage-history[agent]' && \
+pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z#egg=slurm-usage-history[agent]' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxx slurm-dashboard setup --api-url https://your-dashboard.example.com
 ```
 
