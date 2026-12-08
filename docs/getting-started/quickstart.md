@@ -184,9 +184,11 @@ slurm-dashboard run --config config.json
 # Collect specific date range
 slurm-dashboard run --config config.json --start-date 2024-01-01 --end-date 2024-12-31
 
-# Analyze waiting times
-slurm-dashboard-wait-times --input /data/slurm-usage/CLUSTER
+# Log how long pending jobs wait (every 10 s) to a CSV
+slurm-dashboard-wait-times --csv-file waiting_jobs.csv --interval 10
 ```
+
+The waiting-times CSV names the user of each job, so it is created readable and writable by its owner only (mode 0600), also on a shared login node.
 
 ### Backend Management
 
