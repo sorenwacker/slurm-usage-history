@@ -241,7 +241,7 @@ Register your Service Provider with the IdP:
     - ✅ Keep SAML library updated
     - ✅ Monitor authentication logs
     - ✅ Require assertion signatures
-    - ✅ Use short session timeouts (24 hours default)
+    - ✅ Sessions last 8 hours and end everywhere on logout (see [Sessions](../user-guide/configuration.md#sessions))
     - ✅ Implement audit logging
 
 ## Troubleshooting
