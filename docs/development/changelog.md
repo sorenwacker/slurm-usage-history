@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-08
+
+### Fixed
+- The first hardware marker said "Cluster starts", but a cluster can run jobs before its accounting record begins: DAIC (new) ran jobs from January 2026 while its SLURM accounting starts on 2026-10-02. The marker now reads "Accounting record starts". Gauges and allocation over time count jobs only in the part of the range the record covers, instead of dividing jobs from before the record by capacity recorded later, and the gauge caption names the covered dates
+
+### Changed
+- Create demo cluster makes two years of synthetic jobs ending on the day it runs, stored like agent uploads, with 24 nodes expanded to 40 after fifteen months, a capacity history whose accounting record starts three months after the first jobs, and every node synced with its hardware. CPU jobs in the general partition run on the general nodes
+
 ## [0.8.10] - 2026-12-07
 
 ### Added
