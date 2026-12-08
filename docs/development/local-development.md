@@ -210,6 +210,10 @@ Tests are configured in `pyproject.toml` with:
 - Coverage reporting enabled
 - Automatic test discovery
 
+### Dependency ranges
+
+Every requirement in `pyproject.toml` (runtime, extras and the `dev` group) has an upper bound below its next major version, for example `fastapi>=0.115.0,<1` or `requests>=2.31.0,<3`. `uv.lock` fixes the versions CI tests, but `uv tool install` and `pip install` resolve the ranges afresh, and an agent installed on a login node should not receive a new major version that no test has run. A major upgrade is a deliberate change of the ceiling, tested like any other change. `tests/test_dependency_ceilings.py` fails on a requirement without an upper bound.
+
 ### Merge and release gates
 
 Every pull request to `main` runs these GitHub Actions jobs; all must pass, and branch protection on `main` requires them:
