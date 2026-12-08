@@ -46,50 +46,35 @@ class Settings(BaseSettings):
             return []
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
-    def get_admin_email_roles(self) -> dict[str, AdminRole]:
-        """Parse admin emails with roles from configuration.
+    def deployment_admin_lists(self) -> tuple[list[str], list[str]]:
+        """(admins, superadmins) from ``ADMIN_EMAILS`` (``email`` or ``email:role``) and ``SUPERADMIN_EMAILS``."""
+        admins: list[str] = []
+        superadmins = [e.strip().lower() for e in self.superadmin_emails.split(",") if e.strip()]
+        for raw_entry in self.admin_emails.split(","):
+            email, _, role = raw_entry.strip().partition(":")
+            email, role = email.strip().lower(), role.strip().lower() or "admin"
+            if not email or role not in ("admin", "superadmin"):
+                continue
+            (superadmins if role == "superadmin" else admins).append(email)
+        return admins, superadmins
 
-        Reads from database first, falls back to environment variables.
-        Returns: mapping of lowercase email to AdminRole.
+    def get_admin_email_roles(self) -> dict[str, AdminRole]:
+        """Lowercase email to role, from the environment lists and the admin panel's list together.
+
+        Both sources always count; an address in more than one list gets the higher role
+        (docs/user-guide/configuration.md, Roles and access).
         """
         from ..db.clusters import get_cluster_db
 
+        panel_admins, panel_superadmins = get_cluster_db().get_admin_emails()
+        deployment_admins, deployment_superadmins = self.deployment_admin_lists()
         email_roles: dict[str, AdminRole] = {}
-        db_admin_emails, db_superadmin_emails = get_cluster_db().get_admin_emails()
-
-        # Add superadmin emails from database
-        for email in db_superadmin_emails:
-            if email:
-                email_roles[email.lower()] = AdminRole.SUPERADMIN
-
-        # Add admin emails from database
-        for email in db_admin_emails:
-            if email:
-                email_roles[email.lower()] = AdminRole.ADMIN
-
-        # Fall back to environment variables if database doesn't have them
-        if not email_roles:
-            # First, add all superadmin emails from env
-            if self.superadmin_emails:
-                for raw_email in self.superadmin_emails.split(","):
-                    email = raw_email.strip()
-                    if email:
-                        email_roles[email.lower()] = AdminRole.SUPERADMIN
-
-            # Then add emails from admin_emails (format: email:role)
-            if self.admin_emails:
-                for raw_entry in self.admin_emails.split(","):
-                    entry = raw_entry.strip()
-                    if ":" in entry:
-                        email, role = entry.split(":", 1)
-                        email = email.strip().lower()
-                        role = role.strip().lower()
-                        if role in ["admin", "superadmin"]:
-                            email_roles[email] = AdminRole.SUPERADMIN if role == "superadmin" else AdminRole.ADMIN
-                    elif entry:
-                        # If no role specified, default to admin
-                        email_roles[entry.lower()] = AdminRole.ADMIN
-
+        for email in [*panel_admins, *deployment_admins]:
+            if email and email.strip():
+                email_roles[email.strip().lower()] = AdminRole.ADMIN
+        for email in [*panel_superadmins, *deployment_superadmins]:
+            if email and email.strip():
+                email_roles[email.strip().lower()] = AdminRole.SUPERADMIN
         return email_roles
 
     def is_admin_email(self, email: str) -> bool:
