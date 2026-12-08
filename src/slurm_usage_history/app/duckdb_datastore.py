@@ -517,7 +517,8 @@ class DuckDBDataStore(metaclass=Singleton):
         Returns:
             Filtered DataFrame
         """
-        file_pattern = self._file_pattern(hostname)
+        # Only the clusters the dashboard shows are read: an inactive cluster's data stays on disk, unserved
+        file_pattern = self._file_pattern(hostname) if hostname in self.get_hostnames() else None
         if file_pattern is None:
             return pd.DataFrame()
 

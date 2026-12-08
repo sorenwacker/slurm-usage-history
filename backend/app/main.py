@@ -166,7 +166,6 @@ async def api_info():
             "data_ingestion": f"{settings.api_prefix}/data/ingest",
             "health": f"{settings.api_prefix}/dashboard/health",
             "metadata": f"{settings.api_prefix}/dashboard/metadata",
-            "filter": f"{settings.api_prefix}/dashboard/filter",
             "stats": f"{settings.api_prefix}/dashboard/stats/{{hostname}}",
         },
     }
