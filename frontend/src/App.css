@@ -1024,36 +1024,44 @@ body {
   }
 }
 
-/* Resource section top row: usage (wide), distribution, per-job histogram */
-.resource-top-row {
+/* First row of every section: timeline (half), distribution and per-job chart (a quarter each) */
+.section-top-row {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-md);
 }
 
-.resource-top-row > * {
+.section-top-row > * {
   min-width: 0;
   overflow: hidden;
 }
 
+/* Titles stay on one line, so the charts of a row start at the same height */
+.section-top-row .card h3 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 @container (min-width: 860px) {
-  .resource-top-row {
+  .section-top-row {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-lg);
   }
 
   /* With two columns the per-job card wraps; let it span the full row instead of leaving a hole */
-  .resource-top-row > :nth-child(3) {
+  .section-top-row > :nth-child(3) {
     grid-column: 1 / -1;
   }
 }
 
-@container (min-width: 1500px) {
-  .resource-top-row {
+/* One row from a section width where the quarter-width charts still hold their ~8 bars */
+@container (min-width: 1200px) {
+  .section-top-row {
     grid-template-columns: 2fr 1fr 1fr;
   }
 
-  .resource-top-row > :nth-child(3) {
+  .section-top-row > :nth-child(3) {
     grid-column: auto;
   }
 }

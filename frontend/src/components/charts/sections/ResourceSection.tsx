@@ -75,7 +75,7 @@ const ResourceSection: React.FC<ResourceSectionProps> = ({
     <section className="section">
       <h2 className="section-title">{config.title}</h2>
 
-      <div className="resource-top-row">
+      <div className="section-top-row">
         {hasData(overTime) && (
           <div className="card">
             <h3>{config.title} Usage</h3>
