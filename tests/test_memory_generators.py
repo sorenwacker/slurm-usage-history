@@ -38,8 +38,7 @@ def test_memory_usage_over_time_with_color_by():
 
 def test_memory_per_job_histogram_in_gb():
     result = generate_memory_per_job(jobs_df())
-    assert result["x"] == [4, 8, 16]
-    assert result["y"] == [1, 1, 1]
+    assert result == {"x": ["3-4", "5-8", "9-16"], "y": [1, 1, 1], "jobs": 3}
 
 
 def test_generators_return_empty_without_memory_columns():
