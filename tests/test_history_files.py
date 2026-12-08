@@ -1,6 +1,7 @@
 """A cluster-year of job history is merged, never overwritten: an unreadable file stays as it is."""
 
 import threading
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -86,3 +87,12 @@ def test_ingest_refuses_to_overwrite_an_unreadable_year_file(tmp_path, monkeypat
 def test_ingest_uses_the_shared_merge(monkeypatch):
     # One implementation for ingest and maintenance scripts; a copy in the backend would drift
     assert data_api.merge_into_year_file is history_files.merge_into_year_file
+
+
+def test_no_script_deletes_history_files_by_age():
+    # scripts/cleanup_old_data.py unlinked every parquet file older than N months; with one file per year that
+    # deleted whole years, and all of an archived cluster's history, which archiving promises to keep
+    scripts = Path(__file__).resolve().parents[1] / "scripts"
+
+    assert not (scripts / "cleanup_old_data.py").exists()
+    assert not [p.name for p in scripts.glob("*.py") if ".unlink(" in p.read_text() and "st_mtime" in p.read_text()]
