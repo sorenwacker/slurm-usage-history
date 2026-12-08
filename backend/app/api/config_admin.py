@@ -139,184 +139,61 @@ async def update_configuration(config_data: dict[str, Any], _admin: str = Depend
 
 @router.post("/generate-demo-cluster")
 async def generate_demo_cluster(_admin: str = Depends(get_current_superadmin)):
-    """Generate a demo cluster with 2 years of synthetic data.
+    """Replace the demo cluster with two years of synthetic jobs ending today (docs/user-guide/configuration.md).
 
-    Creates a DemoCluster with:
-    - 2 years of data (2023-2024)
-    - 100 users (power users, regular users, students)
-    - Seasonal patterns (more active in spring and fall)
-    - Simulated outages with longer waiting times
-    - 30 nodes (15 GPU, 15 CPU)
-    - 3 partitions (general, cpu, gpu)
-    - Realistic job patterns and resource usage
+    The demo has 24 nodes for fifteen months and 40 after, a capacity history whose accounting record starts three
+    months after the first jobs, and every node synced with its hardware.
 
     Returns:
         Status and statistics about generated data
     """
     try:
-        import sys
-        from datetime import date, datetime
-        from pathlib import Path
+        import os
+        import shutil
+        import tempfile
+        from datetime import date
 
-        # Import the generator
-        sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "scripts"))
-        from generate_test_cluster_data import SyntheticClusterDataGenerator
-
-        cluster_name = "DemoCluster"
-
-        # Get data directory
         from ..core.config import get_settings
-
-        settings = get_settings()
-        output_dir = Path(settings.data_path) / cluster_name / "data"
-
-        # Check if demo cluster already exists - if so, delete it first
-        if output_dir.exists() and list(output_dir.glob("*.parquet")):
-            import shutil
-
-            # Delete existing demo cluster data
-            shutil.rmtree(output_dir.parent)  # Delete the entire DemoCluster directory
-
-            # Remove from YAML configuration
-            config_path = get_config_path()
-            if config_path.exists():
-                with open(config_path) as f:
-                    existing_config = yaml.safe_load(f) or {}
-                if "clusters" in existing_config and cluster_name in existing_config["clusters"]:
-                    del existing_config["clusters"][cluster_name]
-                    import os
-                    import tempfile
-
-                    config_dir = config_path.parent
-                    with tempfile.NamedTemporaryFile(mode="w", dir=config_dir, delete=False, suffix=".yaml") as f:
-                        temp_path = f.name
-                        yaml.dump(existing_config, f, default_flow_style=False, sort_keys=False)
-                    os.replace(temp_path, config_path)
-
-            # Remove from database if exists
-            from ..db.clusters import get_cluster_db
-
-            cluster_db_instance = get_cluster_db()
-            for cluster in cluster_db_instance.get_all_clusters():
-                if cluster["name"] == cluster_name:
-                    cluster_db_instance.delete_cluster(cluster["id"])
-                    break
-
-        # Define outage periods (2-3 outages during the 2-year period)
-        outages = [
-            (date(2023, 6, 15), date(2023, 6, 18)),  # 3-day summer outage
-            (date(2023, 11, 20), date(2023, 11, 22)),  # 2-day fall outage
-            (date(2024, 4, 10), date(2024, 4, 13)),  # 3-day spring outage
-        ]
-
-        # Create generator with demo configuration
-        generator = SyntheticClusterDataGenerator(
-            cluster_name=cluster_name, seed=42, num_users=100, simple_partitions=True
+        from ..db.clusters import get_cluster_db
+        from ..services.demo_cluster import (
+            CLUSTER_NAME,
+            demo_cluster_config,
+            demo_jobs,
+            demo_plan,
+            store_demo_history,
         )
 
-        # Generate dataset
-        start_date = datetime(2023, 1, 1)
-        end_date = datetime(2024, 12, 31)
-        jobs_per_day = 150  # Average jobs per day
+        cluster_dir = Path(get_settings().data_path) / CLUSTER_NAME
+        if cluster_dir.exists():
+            shutil.rmtree(cluster_dir)
 
-        df = generator.generate_dataset(
-            start_date=start_date, end_date=end_date, jobs_per_day=jobs_per_day, seasonal_pattern=True, outages=outages
-        )
-
-        # Save data
-        generator.save_weekly_data(df, output_dir)
-
-        # Auto-generate configuration
-        from pathlib import Path
+        plan = demo_plan(date.today())
+        df = demo_jobs(plan)
+        store_demo_history(df, cluster_dir / "data")
 
         config_path = get_config_path()
+        config_data: dict[str, Any] = {}
         if config_path.exists():
             with open(config_path) as f:
                 config_data = yaml.safe_load(f) or {}
-        else:
-            config_data = {"clusters": {}, "settings": {}}
-
-        if "clusters" not in config_data:
-            config_data["clusters"] = {}
-
-        # Create cluster configuration
-        cluster_config: dict[str, Any] = {
-            "display_name": "Demo Cluster",
-            "description": "Synthetic demo cluster with 2 years of realistic job data",
-            "metadata": {
-                "location": "Demo Environment",
-                "owner": "Demo",
-                "contact": "demo@example.com",
-            },
-            "node_labels": {},
-            "account_labels": {},
-            "partition_labels": {
-                "general": {"display_name": "General Partition", "description": "General purpose partition"},
-                "cpu": {"display_name": "CPU Partition", "description": "CPU-only partition"},
-                "gpu": {"display_name": "GPU Partition", "description": "GPU partition"},
-            },
-        }
-
-        # Extract node and account info from generated data
-        all_nodes = set()
-        for nodes_str in df["NodeList"].dropna().unique():
-            if isinstance(nodes_str, str):
-                all_nodes.update(nodes_str.split(","))
-
-        for node in sorted(all_nodes):
-            node_type = "gpu" if "gpu" in node.lower() else "cpu"
-            cluster_config["node_labels"][node] = {
-                "synonyms": [],
-                "type": node_type,
-                "description": f"{node_type.upper()} Node {node}",
-                "hardware": {
-                    "cpu": {"cores": 48 if node_type == "gpu" else 32},
-                    "ram": {"total_gb": 384 if node_type == "gpu" else 192},
-                    "gpus": [{"model": "demo", "count": 4}] if node_type == "gpu" else [],
-                },
-            }
-
-        for account in sorted(df["Account"].dropna().unique()):
-            cluster_config["account_labels"][account] = {
-                "display_name": account,
-                "short_name": account.split("-")[-1].upper() if "-" in account else account,
-            }
-
-        config_data["clusters"][cluster_name] = cluster_config
-
-        # Write configuration atomically
-        import os
-        import tempfile
-
-        config_dir = config_path.parent
-        with tempfile.NamedTemporaryFile(mode="w", dir=config_dir, delete=False, suffix=".yaml") as f:
+        config_data.setdefault("clusters", {})[CLUSTER_NAME] = demo_cluster_config(
+            plan, sorted(df["Account"].dropna().unique())
+        )
+        with tempfile.NamedTemporaryFile(mode="w", dir=config_path.parent, delete=False, suffix=".yaml") as f:
             temp_path = f.name
             yaml.dump(config_data, f, default_flow_style=False, sort_keys=False)
         os.replace(temp_path, config_path)
-
-        # Reload configuration and datastore
         reload_cluster_config()
 
-        # Trigger datastore reload
         from ..datastore_singleton import get_datastore
 
-        datastore = get_datastore()
-        datastore.check_for_updates()
-
-        # Create physical cluster entry in database
-        from ..db.clusters import get_cluster_db
+        get_datastore().load_data()
 
         cluster_db = get_cluster_db()
-
-        # Check if demo cluster already exists in database
-        existing_clusters = cluster_db.get_all_clusters()
-        demo_exists = any(c["name"] == cluster_name for c in existing_clusters)
-
-        if not demo_exists:
-            # Create cluster in database (API key is auto-generated)
+        if not any(c["name"] == CLUSTER_NAME for c in cluster_db.get_all_clusters()):
             cluster_db.create_cluster(
-                name=cluster_name,
-                description="Synthetic demo cluster with 2 years of realistic job data (2023-2024)",
+                name=CLUSTER_NAME,
+                description="Synthetic demo cluster: two years of jobs, an expansion and a capacity history",
                 contact_email="demo@example.com",
                 location="Demo Environment",
             )
@@ -324,17 +201,17 @@ async def generate_demo_cluster(_admin: str = Depends(get_current_superadmin)):
         return {
             "status": "success",
             "message": "Demo cluster generated successfully",
-            "cluster_name": cluster_name,
+            "cluster_name": CLUSTER_NAME,
             "stats": {
                 "total_jobs": len(df),
-                "date_range": f"{df['Submit'].min()} to {df['Submit'].max()}",
-                "users": len(df["User"].unique()),
-                "accounts": len(df["Account"].unique()),
-                "partitions": len(df["Partition"].unique()),
-                "nodes": len(all_nodes),
-                "total_cpu_hours": float(df["CPU-hours"].sum()),
-                "total_gpu_hours": float(df["GPU-hours"].sum()),
-                "outages": len(outages),
+                "date_range": f"{plan.start.date()} to {plan.end.date()}",
+                "accounting_record_starts": str(plan.record_start.date()),
+                "expansion": str(plan.expansion.date()),
+                "users": int(df["User"].nunique()),
+                "accounts": int(df["Account"].nunique()),
+                "partitions": int(df["Partition"].nunique()),
+                "nodes": sum(len(nodes) for nodes in plan.all_nodes.values()),
+                "outages": len(plan.outages),
             },
         }
     except HTTPException:

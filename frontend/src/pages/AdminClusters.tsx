@@ -63,7 +63,7 @@ export function AdminClusters() {
   };
 
   const handleGenerateDemoCluster = async () => {
-    if (!confirm('Generate a demo cluster with 2 years of synthetic data?\n\nThis will create:\n- DemoCluster with 100 users\n- 2 years of data (2023-2024)\n- 30 nodes (15 GPU, 15 CPU)\n- Seasonal patterns and simulated outages\n- ~110,000 realistic jobs')) {
+    if (!confirm('Replace the demo cluster with 2 years of synthetic data ending today?\n\nThis will create:\n- DemoCluster with 100 users\n- 24 nodes, expanded to 40 after fifteen months\n- A capacity history whose accounting record starts three months after the first jobs\n- Seasonal patterns and simulated outages')) {
       return;
     }
 

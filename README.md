@@ -23,7 +23,7 @@ ENVIRONMENT=development docker compose up -d
 # 3. Click "Create Demo" button to generate 2 years of synthetic data
 ```
 
-The demo cluster includes 110k jobs, seasonal patterns, simulated outages, and realistic job distributions.
+The demo cluster holds two years of synthetic jobs ending today, with seasonal patterns, simulated outages, a hardware expansion and a capacity history; see [Configuration](docs/user-guide/configuration.md).
 
 ## Production Setup
 

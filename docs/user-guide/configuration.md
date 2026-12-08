@@ -288,7 +288,13 @@ There is no automatic label generation: the page never invents descriptions, dis
 
 Per-entry edits use `PATCH /api/admin/clusters/by-name/<name>/nodes/<node>`, `/partitions/<partition>`, `/accounts/<account>`, and `/identity`; each accepts only the label fields listed above and returns the updated entry. `GET /api/admin/clusters/by-name/<name>/status` returns the sync and data status.
 
-The demo cluster (Create demo cluster on the Clusters page) is replaced each time it is generated. The API has no endpoint that deletes a cluster's data directory; delete a cluster's data on the server's file system.
+The demo cluster (Create demo cluster on the Clusters page) is replaced each time it is generated. It holds two years of synthetic jobs ending on the day it is generated, stored like agent uploads (one `jobs_<year>.parquet` per year). Its hardware follows the same pattern as a real cluster:
+
+- 24 nodes for the first fifteen months, then 40 (10 general, 15 CPU and 15 GPU nodes; CPU and general nodes have 32 cores and 192 GB, GPU nodes 48 cores, 384 GB and 4 GPUs). Jobs run only on nodes that exist at the time.
+- A capacity history whose accounting record starts three months after the first jobs, like a cluster whose accounting database was recreated, and that records the expansion. The dashboard therefore shows the "Accounting record starts" and expansion markers, gaps in allocation over time before the record, and gauges that cover only the recorded part of a range.
+- Every node is marked as reported by the last sync, with the hardware of the latest period.
+
+The API has no endpoint that deletes a cluster's data directory; delete a cluster's data on the server's file system.
 
 ### Cluster Status
 

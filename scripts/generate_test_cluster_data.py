@@ -23,7 +23,15 @@ import pandas as pd
 class SyntheticClusterDataGenerator:
     """Generates synthetic SLURM cluster job data with realistic patterns."""
 
-    def __init__(self, cluster_name="TestCluster", seed=42, num_users=None, simple_partitions=False):
+    def __init__(
+        self,
+        cluster_name="TestCluster",
+        seed=42,
+        num_users=None,
+        simple_partitions=False,
+        node_lists=None,
+        node_list_changes=None,
+    ):
         """
         Initialize the generator with cluster configuration.
 
@@ -32,6 +40,8 @@ class SyntheticClusterDataGenerator:
             seed: Random seed for reproducibility
             num_users: Override number of users (default: 70 users)
             simple_partitions: If True, use simplified partition structure (general, cpu, gpu)
+            node_lists: Nodes per partition at the start, replacing the built-in layout
+            node_list_changes: (time, node_lists) pairs; jobs submitted from that time run on those nodes
         """
         self.cluster_name = cluster_name
         random.seed(seed)
@@ -225,6 +235,9 @@ class SyntheticClusterDataGenerator:
                 "medium": [f"med{i:02d}" for i in range(1, 4)],  # 3 medium nodes
                 "long": [f"long{i:02d}" for i in range(1, 3)],  # 2 long nodes
             }  # Total: 46 nodes
+        if node_lists is not None:
+            self.node_lists = node_lists
+        self.node_list_changes = sorted(node_list_changes or [], key=lambda change: change[0])
 
         # Track user lifecycles - when users joined the cluster
         self.user_join_dates = {}
@@ -284,6 +297,14 @@ class SyntheticClusterDataGenerator:
 
         return sorted(submit_times)
 
+    def node_lists_at(self, when):
+        """The nodes per partition at ``when``: the latest change at or before it, else the initial layout."""
+        lists = self.node_lists
+        for since, changed in self.node_list_changes:
+            if when >= since:
+                lists = changed
+        return lists
+
     def get_active_users(self, current_date):
         """Get list of users active at given date based on lifecycle."""
         active_users = []
@@ -332,7 +353,8 @@ class SyntheticClusterDataGenerator:
 
         state = random.choice(self.states)
 
-        # Determine GPU usage and node assignment based on partition
+        # Determine GPU usage and node assignment based on partition, on the nodes that exist at submission
+        node_lists = self.node_lists_at(submit_time)
         # cpu partition: always CPU nodes, never GPUs
         # gpu partition: always GPU nodes, always has GPUs
         # general partition: can be either, 30% chance of GPU
@@ -340,23 +362,23 @@ class SyntheticClusterDataGenerator:
             has_gpu = False
             gpus = 0
             cpus = random.choices([1, 2, 4, 8, 16, 32], weights=[20, 30, 25, 15, 7, 3])[0]
-            available_nodes = self.node_lists["cpu"]
+            available_nodes = node_lists["cpu"]
         elif partition == "gpu":
             has_gpu = True
             gpus = random.choices([1, 2, 4, 8], weights=[50, 30, 15, 5])[0]
             cpus = gpus * random.choice([4, 8, 16])
-            available_nodes = self.node_lists["gpu"]
+            available_nodes = node_lists["gpu"]
         elif partition == "general":
             # General partition can use either CPU or GPU nodes
             has_gpu = random.random() < 0.3
             if has_gpu:
                 gpus = random.choices([1, 2, 4], weights=[60, 30, 10])[0]
                 cpus = gpus * random.choice([4, 8, 12])
-                available_nodes = self.node_lists["gpu"]
+                available_nodes = node_lists["gpu"]
             else:
                 gpus = 0
                 cpus = random.choices([1, 2, 4, 8, 16], weights=[25, 30, 25, 15, 5])[0]
-                available_nodes = self.node_lists["cpu"]
+                available_nodes = node_lists["general"]
         else:
             # For complex partition setups (non-simple)
             is_gpu_partition = partition in ["gpu", "gpu-a100", "gpu-v100"]
@@ -369,7 +391,7 @@ class SyntheticClusterDataGenerator:
                 gpus = 0
                 cpus = random.choices([1, 2, 4, 8, 16, 32, 64], weights=[20, 30, 25, 15, 5, 3, 2])[0]
 
-            available_nodes = self.node_lists[partition]
+            available_nodes = node_lists[partition]
 
         nodes = max(1, cpus // 32) if cpus > 32 else 1
 
