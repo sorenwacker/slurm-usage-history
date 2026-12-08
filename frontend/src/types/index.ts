@@ -39,14 +39,6 @@ export interface FilterRequest {
   // Note: hide_unused_nodes and sort_by_usage removed - handled client-side
 }
 
-export interface FilterResponse {
-  total_jobs: number;
-  total_cpu_hours: number;
-  total_gpu_hours: number;
-  total_users: number;
-  data: JobRecord[];
-}
-
 export interface MetadataResponse {
   hostnames: string[];
   partitions: Record<string, string[]>;
