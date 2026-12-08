@@ -20,19 +20,19 @@ Quick guide for installing and configuring the SLURM data collection agent on yo
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 # Install the agent
-uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z'
 
 # Verify installation
 slurm-dashboard --help
 ```
 
-To update later: `uv tool upgrade slurm-usage-history`.
+Replace `vX.Y.Z` with the latest release tag; the admin panel shows this command with the dashboard's version filled in. A tag fixes the code that runs on the login node, while the `main` branch changes with every push. To update, run the same command with the newer tag and `--force`.
 
-Agents installed before 0.8.10 were installed under the package name `slurm-dashboard`, and `uv tool upgrade` cannot follow the rename. Replace them once; the `slurm-dashboard` command, the config file and cron lines stay as they are:
+Agents installed before 0.8.10 were installed under the package name `slurm-dashboard`. Replace them once; the `slurm-dashboard` command, the config file and cron lines stay as they are:
 
 ```bash
 uv tool uninstall slurm-dashboard
-uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z'
 ```
 
 ### Alternative: Using venv
@@ -45,7 +45,7 @@ python3 -m venv ~/slurm-dash-venv
 source ~/slurm-dash-venv/bin/activate
 
 # Install the agent
-pip install "git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-usage-history[agent]"
+pip install "git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z#egg=slurm-usage-history[agent]"
 
 # Verify installation
 slurm-dashboard --help
@@ -80,7 +80,7 @@ The admin panel shows the command in two variants; use whichever tool is availab
 With uv:
 
 ```bash
-uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git' && \
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
 slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
@@ -88,7 +88,7 @@ slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 With pip (inside an activated venv):
 
 ```bash
-pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git#egg=slurm-usage-history[agent]' && \
+pip install 'git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z#egg=slurm-usage-history[agent]' && \
 SLURM_DASHBOARD_DEPLOY_KEY=deploy_xxxxxxxxxxxx \
 slurm-dashboard setup --api-url https://dashboard.daic.tudelft.nl
 ```
@@ -346,7 +346,7 @@ The agent pins `pyarrow<15` and `numpy<2`, which have no wheels for Python 3.13 
 
 ```bash
 uv tool uninstall slurm-usage-history
-uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git@vX.Y.Z'
 ```
 
 ### Git Not Found During Install
@@ -354,7 +354,7 @@ uv tool install --python 3.12 'slurm-usage-history[agent] @ git+https://gitlab.e
 uv and pip call `git` for `git+https://` sources. If the node has no `git`, install from the repository archive instead:
 
 ```bash
-uv tool install --python 3.12 'slurm-usage-history[agent] @ https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history/-/archive/main/slurm-usage-history-main.tar.gz'
+uv tool install --python 3.12 'slurm-usage-history[agent] @ https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history/-/archive/vX.Y.Z/slurm-usage-history-vX.Y.Z.tar.gz'
 ```
 
 ### Command Not Found

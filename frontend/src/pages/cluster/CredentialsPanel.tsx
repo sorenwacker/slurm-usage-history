@@ -1,13 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { adminClient, type Cluster } from '../../api/adminClient';
-import { agentSetupCommand } from './setupCommand';
-
-const AGENT_PACKAGE = 'slurm-usage-history[agent]';
-const AGENT_REPO = 'https://gitlab.ewi.tudelft.nl/reit/slurm-usage-history.git';
-const INSTALL_COMMANDS = [
-  { label: 'uv', install: `uv tool install --python 3.12 '${AGENT_PACKAGE} @ git+${AGENT_REPO}'` },
-  { label: 'pip', install: `pip install 'git+${AGENT_REPO}#egg=${AGENT_PACKAGE}'` },
-];
+import { dashboardApi } from '../../api/client';
+import { agentInstallCommands, agentSetupCommand } from './setupCommand';
 
 interface CredentialsPanelProps {
   cluster: Cluster;
@@ -33,6 +27,12 @@ export function CredentialsPanel({ cluster, onChanged, onError }: CredentialsPan
   const [newApiKey, setNewApiKey] = useState<string | null>(null);
   const [newDeployKey, setNewDeployKey] = useState<string | null>(null);
   const [copied, setCopied] = useState('');
+  // The install command pins the agent to the dashboard's own release
+  const [version, setVersion] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    dashboardApi.getVersion().then(setVersion, () => setVersion(undefined));
+  }, []);
 
   const copy = async (text: string, label: string) => {
     await navigator.clipboard.writeText(text);
@@ -131,7 +131,7 @@ export function CredentialsPanel({ cluster, onChanged, onError }: CredentialsPan
       {newDeployKey && (
         <div className="cp-install">
           <h4>Install and set up the agent on the cluster</h4>
-          {INSTALL_COMMANDS.map(({ label, install }) => {
+          {agentInstallCommands(version).map(({ label, install }) => {
             const command = agentSetupCommand(install, window.location.origin, newDeployKey);
             return (
               <div key={label} className="cp-install-block">
