@@ -13,9 +13,11 @@ class SlurmJobMonitor:
         self.pending_jobs = {}  # Stores job IDs and their submission times
         self.mock_jobs = {}  # Mock job data for testing
 
-        # If the file does not exist, create it and write the header
+        # If the file does not exist, create it and write the header. The file names users, so it is created
+        # mode 0600 whatever the umask: on a shared login node other users must not read it
         if not os.path.exists(self.csv_file):
-            with open(self.csv_file, "w", newline="") as file:
+            fd = os.open(self.csv_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(["JobID", "TaskIndex", "Username", "WaitingTime [s]"])
 
