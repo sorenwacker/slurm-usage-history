@@ -6,7 +6,7 @@ import StackedAreaChart from '../StackedAreaChart';
 import PieChart from '../PieChart';
 import HistogramChart from '../HistogramChart';
 import { COLORS, SECTION_COLORS } from '../chartHelpers';
-import { dimensionLabel, stackedBy } from '../captionHelpers';
+import { countedJobs, dimensionLabel, stackedBy } from '../captionHelpers';
 
 interface UsersJobsSectionProps {
   data: AggregatedChartsResponse;
@@ -164,7 +164,7 @@ const UsersJobsSection: React.FC<UsersJobsSectionProps> = ({
               <div className="card">
                 <h3>
                   Nodes per Job{' '}
-                  <span className="card-subtitle">(all jobs)</span>
+                  <span className="card-subtitle">{countedJobs(data.nodes_per_job)}</span>
                 </h3>
                 <HistogramChart
                   data={data.nodes_per_job}

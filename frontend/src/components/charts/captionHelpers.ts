@@ -15,3 +15,9 @@ export function dimensionLabel(colorBy: string | null | undefined): string | nul
 export function stackedBy(base: string, dim: string | null): string {
   return dim ? `${base.replace(/\.$/, '')}, stacked by ${dim}.` : base;
 }
+
+/** "(N jobs)" for a per-job chart that reports how many jobs it counts (docs/user-guide/dashboard.md, Per-job charts). */
+export function countedJobs(chart: { jobs?: number } | undefined): string {
+  if (chart?.jobs === undefined) return '';
+  return `(${new Intl.NumberFormat('en-US').format(chart.jobs)} job${chart.jobs === 1 ? '' : 's'})`;
+}

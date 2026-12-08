@@ -112,6 +112,7 @@ export interface ChartData {
   total_users?: number;     // For user activity frequency chart
   period_label?: string;    // For user activity frequency chart (e.g., 'days', 'weeks')
   normalized?: boolean;     // For node usage charts (indicates values are %)
+  jobs?: number;            // Jobs a per-job chart counts
   hardware_config?: Record<string, NodeHardwareConfig>;  // Per-node hardware specs for hover info
   total_hours?: number;     // Total hours in time range (for client-side normalization)
 }

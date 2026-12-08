@@ -19,6 +19,10 @@ A period whose jobs all lack the measured column, for example CPU efficiency bef
 
 Histograms of per-period values (jobs per period, hours per period) only use periods in which at least one job started.
 
+## Per-job charts
+
+CPUs, GPUs, nodes and requested memory per job are counted in power-of-two bins: 1, 2, 3–4, 5–8, 9–16 and so on, up to the bin that holds the largest value in the range, with empty bins in between kept so the axis is even. Every job is in exactly one bar, so the bars add up to the number of jobs the chart counts, which its title gives. CPUs and nodes per job count every job, with jobs that were never allocated any in a bar "0"; GPUs per job counts the jobs with at least one GPU; memory per job counts the jobs whose requested memory is known, rounded up to whole GB.
+
 ## Hardware changes
 
 Time-series charts mark the days on which the cluster's hardware changed, from the capacity history the configuration sync reads from SLURM accounting. Changes are grouped per day and compared on nodes, CPUs, GPUs and memory; changes of other accounting values, such as billing weights, are not marked. A marker is labelled with the first change, and hovering over the label shows all of them, for example "+17 nodes, CPUs 1,152 → 2,240, GPUs 60 → 111, memory 15,500 → 27,500 GB" (memory as SLURM records it); the first period is marked "Accounting record starts". That is where SLURM's accounting began recording the cluster's capacity, which can be later than the cluster's first jobs: when the accounting database is recreated or the cluster is registered again, jobs uploaded earlier remain in the dashboard while the record starts anew. Only changes inside the selected date range are shown, and charts binned by year have no markers. A cluster without a capacity history has no markers.

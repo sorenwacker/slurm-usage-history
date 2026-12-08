@@ -2,8 +2,10 @@
 
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
+from .distribution_generators import power_of_two_bins
 from .timeline_generators import _generate_timeline
 
 MB_PER_GB = 1024.0
@@ -22,16 +24,14 @@ def generate_memory_usage_over_time(df: pd.DataFrame, period_type: str, color_by
     )
 
 
-def generate_memory_per_job(df: pd.DataFrame) -> dict[str, list]:
-    """Distribution of requested memory per job in whole GB (20 most common sizes)."""
+def generate_memory_per_job(df: pd.DataFrame) -> dict[str, Any]:
+    """Jobs per requested memory in whole GB (rounded up), in power-of-two bins; only jobs with a known request."""
     if "ReqMemMB" not in df.columns:
         return {"x": [], "y": []}
     known = df["ReqMemMB"].dropna()
     if known.empty:
         return {"x": [], "y": []}
-    gb = (known / MB_PER_GB).round().astype(int)
-    counts = gb.value_counts().sort_index().head(20)
-    return {"x": counts.index.tolist(), "y": counts.values.tolist()}
+    return power_of_two_bins(np.ceil(known / MB_PER_GB))
 
 
 def total_memory_gb_hours(df: pd.DataFrame) -> float:

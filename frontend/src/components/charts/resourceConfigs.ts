@@ -65,7 +65,7 @@ export const RESOURCE_SECTIONS: ResourceSectionConfig[] = [
     byDimCaption: (dim) => (dim ? `Share of all memory-hours per ${dim}.` : 'Distribution of memory-hours per period.'),
     perJobTitle: 'Memory per Job',
     perJobXTitle: 'Requested Memory (GB)',
-    perJobCaption: 'Number of jobs per requested memory size in GB (20 most common sizes).',
+    perJobCaption: 'Number of jobs per requested memory in GB, rounded up; jobs without a known request are not shown.',
     nodeTitle: 'Memory Allocated by Node',
     nodeCaption: NODE_CAPTION('Requested memory-hours', 'memory'),
     efficiencyTitle: 'Memory Efficiency',

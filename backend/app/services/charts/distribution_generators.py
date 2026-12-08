@@ -707,51 +707,58 @@ def generate_job_duration_trends(
     )
 
 
-def generate_cpus_per_job(df: pd.DataFrame) -> dict[str, list]:
-    """Aggregate CPUs per job distribution."""
+def _bin_label(upper: int) -> str:
+    """The label of the power-of-two bin that ends at ``upper``: "0", "1", "2", "3-4", "5-8", ..."""
+    if upper <= 2:
+        return str(upper)
+    return f"{upper // 2 + 1}-{upper}"
+
+
+def power_of_two_bins(values: pd.Series) -> dict[str, Any]:
+    """Count values in the bins 0, 1, 2, 3-4, 5-8, ... from the smallest to the largest present.
+
+    Every value is in exactly one bar; empty bins between the smallest and largest are kept so the axis
+    is even (docs/user-guide/dashboard.md, Per-job charts).
+
+    Returns:
+        ``x`` (bin labels), ``y`` (counts) and ``jobs`` (the number of values counted)
+    """
+    counted = pd.to_numeric(values, errors="coerce").dropna()
+    counted = counted[counted >= 0]
+    if counted.empty:
+        return {"x": [], "y": [], "jobs": 0}
+    whole = np.ceil(counted).astype(int)
+    # The bin of n is the smallest power of two >= n; 0 keeps its own bin
+    uppers = whole.map(lambda n: 0 if n == 0 else 1 << (int(n) - 1).bit_length())
+    counts = uppers.value_counts()
+    lowest, highest = int(uppers.min()), int(uppers.max())
+    bins = ([0] if lowest == 0 else []) + [1 << k for k in range(highest.bit_length()) if 1 << k >= max(lowest, 1)]
+    return {"x": [_bin_label(b) for b in bins], "y": [int(counts.get(b, 0)) for b in bins], "jobs": len(counted)}
+
+
+def generate_cpus_per_job(df: pd.DataFrame) -> dict[str, Any]:
+    """Jobs per allocated CPU count, in power-of-two bins; every job is counted."""
     cpu_col = "AllocCPUS" if "AllocCPUS" in df.columns else "CPUs"
     if cpu_col not in df.columns:
         return {"x": [], "y": []}
-
-    counts = df[cpu_col].value_counts().sort_index().head(20)
-    return {
-        "x": counts.index.tolist(),
-        "y": counts.values.tolist(),
-    }
+    return power_of_two_bins(df[cpu_col])
 
 
-def generate_gpus_per_job(df: pd.DataFrame) -> dict[str, list]:
-    """Aggregate GPUs per job distribution (only jobs with GPUs, limited to 20 bins)."""
+def generate_gpus_per_job(df: pd.DataFrame) -> dict[str, Any]:
+    """Jobs per allocated GPU count, in power-of-two bins; only jobs with at least one GPU."""
     gpu_col = "AllocGPUS" if "AllocGPUS" in df.columns else "GPUs"
     if gpu_col not in df.columns:
         return {"x": [], "y": []}
-
-    gpu_jobs = df[df[gpu_col] > 0]
-    if gpu_jobs.empty:
-        return {"x": [], "y": []}
-
-    counts = gpu_jobs[gpu_col].value_counts().sort_index().head(20)
-    return {
-        "x": counts.index.tolist(),
-        "y": counts.values.tolist(),
-    }
+    gpus = pd.to_numeric(df[gpu_col], errors="coerce")
+    return power_of_two_bins(gpus[gpus > 0])
 
 
-def generate_nodes_per_job(df: pd.DataFrame) -> dict[str, list]:
-    """Aggregate nodes per job distribution."""
+def generate_nodes_per_job(df: pd.DataFrame) -> dict[str, Any]:
+    """Jobs per allocated node count, in power-of-two bins; every job is counted."""
     node_col = "AllocNodes" if "AllocNodes" in df.columns else "Nodes"
     if node_col not in df.columns:
         return {"x": [], "y": []}
-
-    node_jobs = df[df[node_col] > 0]
-    if node_jobs.empty:
-        return {"x": [], "y": []}
-
-    counts = node_jobs[node_col].value_counts().sort_index().head(20)
-    return {
-        "x": counts.index.tolist(),
-        "y": counts.values.tolist(),
-    }
+    return power_of_two_bins(df[node_col])
 
 
 def generate_cpu_hours_by_account(df: pd.DataFrame) -> dict[str, list]:
