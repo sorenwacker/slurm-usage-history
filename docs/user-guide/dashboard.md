@@ -2,6 +2,10 @@
 
 The dashboard shows the jobs submitted inside the selected date range on the selected cluster, aggregated by the binning period chosen in the sidebar.
 
+## Layout
+
+Every section opens with the same row: its timeline at half the width, so the period axes line up from section to section, then the distribution of its per-period values and its per-job chart at a quarter each. Users has no per-job chart and shows its timeline and activity frequency at half each. Node charts, the allocation gauge, allocation over time and efficiency follow at full width. On narrower screens the row wraps to two columns with the per-job chart below them, and then to one column. Stacked charts show their legend above the plot.
+
 ## Binning period
 
 Time-series charts bin jobs by their start time into days, weeks (starting Monday), months or years. `Auto` picks a period from the length of the date range.
