@@ -67,10 +67,9 @@ def client_as(monkeypatch):
     return build
 
 
-@pytest.mark.parametrize("endpoint", ["/api/dashboard/charts", "/api/dashboard/filter"])
 @pytest.mark.parametrize("per_user", [{"color_by": "User"}, {"users": ["u"]}], ids=["colour-by-user", "user-filter"])
-def test_a_user_is_refused_per_user_requests(client_as, endpoint, per_user):
-    response = client_as(USER).post(endpoint, json=RANGE | per_user)
+def test_a_user_is_refused_per_user_requests(client_as, per_user):
+    response = client_as(USER).post("/api/dashboard/charts", json=RANGE | per_user)
 
     assert response.status_code == 403, response.text
 
@@ -82,14 +81,16 @@ def test_a_user_gets_no_usernames_in_the_metadata(client_as):
     assert metadata["accounts"] == {"test": ["acc"]}
 
 
-def test_a_user_gets_filtered_rows_without_the_user_column(client_as):
-    response = client_as(USER).post("/api/dashboard/filter", json=RANGE)
+@pytest.mark.parametrize("user", [USER, SUPERADMIN], ids=["user", "superadmin"])
+def test_no_endpoint_returns_job_records(client_as, user):
+    # /api/dashboard/filter returned every job of a cluster; no page used it
+    assert client_as(user).post("/api/dashboard/filter", json=RANGE).status_code in (404, 405)
 
-    assert response.status_code == 200, response.text
-    body = response.json()
-    assert body["data"]
-    assert all("User" not in row for row in body["data"])
-    assert body["total_users"] == 1
+
+def test_a_hidden_cluster_is_not_served_by_name(client_as):
+    hidden = RANGE | {"hostname": "inactive-cluster"}
+
+    assert client_as(SUPERADMIN).post("/api/dashboard/charts", json=hidden).status_code == 404
 
 
 def test_a_cached_admin_chart_is_not_served_to_a_user(client_as):
@@ -104,8 +105,6 @@ def test_admins_get_per_user_data(client_as, user):
 
     assert client.get("/api/dashboard/metadata").json()["users"] == {"test": ["u"]}
     assert client.post("/api/dashboard/charts", json=RANGE | {"color_by": "User", "users": ["u"]}).status_code == 200
-    rows = client.post("/api/dashboard/filter", json=RANGE | {"users": ["u"]}).json()["data"]
-    assert all(row["User"] == "u" for row in rows)
 
 
 def test_without_saml_the_anonymous_visitor_gets_per_user_data(client_as, monkeypatch):
@@ -115,3 +114,18 @@ def test_without_saml_the_anonymous_visitor_gets_per_user_data(client_as, monkey
 
     assert client.get("/api/dashboard/metadata").json()["users"] == {"test": ["u"]}
     assert client.post("/api/dashboard/charts", json=RANGE | {"color_by": "User"}).status_code == 200
+
+
+def test_the_datastore_reads_no_files_of_a_hidden_cluster(tmp_path):
+    from slurm_usage_history.app.duckdb_datastore import DuckDBDataStore, Singleton
+
+    for name in ("shown", "hidden"):
+        (tmp_path / name / "data").mkdir(parents=True)
+        jobs_on(["2026-09-20 10:00"]).to_parquet(tmp_path / name / "data" / "jobs_2026.parquet")
+    Singleton._instances = {}
+    try:
+        store = DuckDBDataStore(str(tmp_path), visible_clusters=lambda: {"shown"})
+        assert not store.filter("shown", format_accounts=False).empty
+        assert store.filter("hidden", format_accounts=False).empty
+    finally:
+        Singleton._instances = {}

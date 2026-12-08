@@ -1,7 +1,6 @@
 import axios from 'axios';
 import type {
   FilterRequest,
-  FilterResponse,
   MetadataResponse,
   HealthResponse,
   ClusterStats,
@@ -88,11 +87,6 @@ export const dashboardApi = {
 
   getMetadata: async (params?: { hostname?: string; start_date?: string; end_date?: string }): Promise<MetadataResponse> => {
     const response = await apiClient.get<MetadataResponse>('/dashboard/metadata', { params });
-    return response.data;
-  },
-
-  filterData: async (request: FilterRequest): Promise<FilterResponse> => {
-    const response = await apiClient.post<FilterResponse>('/dashboard/filter', request);
     return response.data;
   },
 

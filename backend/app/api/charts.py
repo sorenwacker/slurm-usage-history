@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pandas as pd
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..config import get_cluster_config
 from ..core.config import get_settings
@@ -198,6 +198,9 @@ async def get_aggregated_charts(
     """
     # Before the cache: a chart cached for an admin must not reach a user
     refuse_per_user_request(current_user, request.users, request.color_by)
+    # A cluster the cluster list does not show (inactive, or deleted with data left) is not served
+    if request.hostname not in get_datastore().get_hostnames():
+        raise HTTPException(status_code=404, detail=f"Cluster {request.hostname} not found")
     try:
         # Check cache first
         cache_key = _generate_cache_key(request)
