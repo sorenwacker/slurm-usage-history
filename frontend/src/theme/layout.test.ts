@@ -30,13 +30,23 @@ describe('efficiency charts', () => {
   });
 });
 
-describe('jobs section', () => {
-  const section = readFileSync(join(__dirname, '..', 'components', 'charts', 'sections', 'UsersJobsSection.tsx'), 'utf8');
+describe('section rows', () => {
+  const read = (...parts: string[]) => readFileSync(join(__dirname, '..', 'components', 'charts', ...parts), 'utf8');
+  const jobs = read('sections', 'UsersJobsSection.tsx');
+  const resources = read('sections', 'ResourceSection.tsx');
 
-  it('gives Nodes per Job its own full-width row below the jobs charts', () => {
-    const rowsBeforeNodes = [...section.slice(0, section.indexOf('data.nodes_per_job')).matchAll(/className="(chart-row[^"]*)"/g)]
+  it('opens the jobs and resource sections with the same row, the per-job chart inside it', () => {
+    const jobsRow = jobs.slice(jobs.indexOf('Jobs</h2>'));
+    const rowsBeforeNodes = [...jobsRow.slice(0, jobsRow.indexOf('data.nodes_per_job')).matchAll(/className="([^"]*row[^"]*)"/g)]
       .map((m) => m[1]);
-    expect(rowsBeforeNodes.at(-1)).toBe('chart-row full-width');
-    expect(section.includes('chart-row-3col')).toBe(false);
+    expect(rowsBeforeNodes).toEqual(['section-top-row']);
+    expect(resources.includes('className="section-top-row"')).toBe(true);
+    expect(jobs.includes('chart-row full-width')).toBe(false);
+  });
+
+  it('puts the legend of stacked charts above the plot, clear of the axis title', () => {
+    const legend = read('StackedPercentageChart.tsx').match(/legend: \{([\s\S]*?)\}/);
+    expect(legend?.[1]).toMatch(/yanchor: 'bottom'/);
+    expect(legend?.[1]).toMatch(/\by: 1(\.\d+)?,/);
   });
 });
