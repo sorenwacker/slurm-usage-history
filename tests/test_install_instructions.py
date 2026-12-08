@@ -110,6 +110,27 @@ def test_the_package_is_named_after_the_repository_and_keeps_its_commands():
 
 
 def test_the_admin_panel_shows_the_renamed_package():
-    panel = (ROOT / "frontend" / "src" / "pages" / "cluster" / "CredentialsPanel.tsx").read_text()
+    panel = (ROOT / "frontend" / "src" / "pages" / "cluster" / "setupCommand.ts").read_text()
 
     assert f"const AGENT_PACKAGE = '{PACKAGE}[agent]';" in panel
+
+
+# A release tag, the documented placeholder for one, or a commit
+PINNED = re.compile(re.escape(REPOSITORY) + r"(\.git)?(@v(\d+\.\d+\.\d+|X\.Y\.Z)|@[0-9a-f]{7,40}|/-/archive/v)")
+
+
+@pytest.mark.parametrize("path", TEXT_FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_every_install_from_the_repository_names_a_release(path):
+    moving = [
+        f"{number}: {command}"
+        for number, command in install_commands(path)
+        if REPOSITORY in command and not PINNED.search(command)
+    ]
+
+    assert moving == []
+
+
+def test_the_pin_check_catches_the_moving_branch():
+    assert not PINNED.search(f"git+https://{REPOSITORY}.git'")
+    assert not PINNED.search(f"https://{REPOSITORY}/-/archive/main/x.tar.gz")
+    assert PINNED.search(f"git+https://{REPOSITORY}.git@v0.8.13'")
