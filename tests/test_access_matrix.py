@@ -48,7 +48,6 @@ ACCESS = {
     ("GET", "/api/dashboard/metadata"): SESSION,
     ("POST", "/api/dashboard/charts"): SESSION,
     ("GET", "/api/dashboard/stats/{hostname}"): SESSION,
-    ("POST", "/api/dashboard/reload-data"): SESSION,
     ("GET", "/api/reports/generate"): SESSION,
     ("GET", "/api/reports/preview"): SESSION,
     ("GET", "/api/reports/available-periods/{hostname}"): SESSION,
@@ -300,3 +299,9 @@ def test_no_test_writes_the_checkouts_cluster_config():
     from backend.app.config import default_cluster_config_path
 
     assert Path(__file__).parents[1] not in default_cluster_config_path().parents
+
+
+def test_only_a_superadmin_can_reload_the_data(world):
+    # /api/dashboard/reload-data let every user clear the chart cache and rescan every cluster
+    assert request("POST", "/api/dashboard/reload-data", cookies=world["user"]).status_code in (404, 405)
+    assert request("POST", "/api/data/reload", cookies=world["user"]).status_code == 401
