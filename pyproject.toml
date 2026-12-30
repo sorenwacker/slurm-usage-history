@@ -36,7 +36,7 @@ dependencies = [
 agent = [
   "pandas>=2.0.0,<2.2.0",  # Pandas 2.2+ requires numpy 2.0 which needs GCC >= 9.3
   "numpy>=1.24.0,<2.0.0",  # Pin numpy <2.0 for compatibility with older GCC
-  "pyarrow>=14.0.1,<15.0.0",  # Older version with pre-built wheels for legacy systems
+  "pyarrow>=14.0.1,<27.0.0",  # Older version with pre-built wheels for legacy systems
   "tqdm>=4.65.0,<5",
   "requests>=2.31.0,<3",  # For API-based data uploads
 ]
@@ -45,7 +45,7 @@ agent = [
 data = [
   "pandas>=2.0.0,<2.2.0",
   "numpy>=1.24.0,<2.0.0",
-  "pyarrow>=14.0.1,<15.0.0",
+  "pyarrow>=14.0.1,<27.0.0",
   "duckdb>=1.0.0,<2",
   "tqdm>=4.65.0,<5",
 ]
@@ -54,7 +54,7 @@ data = [
 web = [
   "pandas>=2.0.0,<2.2.0",
   "numpy>=1.24.0,<2.0.0",
-  "pyarrow>=14.0.1,<15.0.0",
+  "pyarrow>=14.0.1,<27.0.0",
   "duckdb>=1.0.0,<2",
   "fastapi>=0.115.0,<1",
   "uvicorn[standard]>=0.32.0,<1",
